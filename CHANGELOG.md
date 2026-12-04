@@ -16,7 +16,8 @@ Orientační. Termíny určí autor projektu.
 
 ### 0.1 – jádro a příkazová řádka
 - **Klíče:** Ed25519, ECDSA P-256 / P-384 / P-521, RSA 2048 / 3072 / 4096 (PKCS#1 v1.5 i PSS); soukromé klíče jen jako PKCS#8 zašifrovaný heslem, po použití vymazané z paměti; otisk `CF-XXXX-XXXX-XXXX-XXXX-XXXX`.
-- **Autority:** kořenová CA (offline) a zprostředkující CA, libovolná kombinace algoritmů v hierarchii.
+- **Rozhraní podepisovače** v jádře: klíč v souboru nyní, HSM / čipová karta (PKCS#11) později bez změny jádra.
+- **Autority:** dvě kořenové CA (RSA 4096 a ECC P-521, platnost 25 let, offline), které podepisují jen podřízené CA a seznam jejich odvolání; **podřízené CA podle typu certifikátu a algoritmu** (Kvalifikovaná, Komerční, TLS, TSA, CA infrastruktury; RSA nebo ECC, Ed25519 pod kořenem ECC), zakládají se jen potřebné.
 - **Profily certifikátů** se strukturou podle českých CA: kvalifikovaný podpis fyzické osoby, kvalifikovaná pečeť právnické osoby, komerční osobní / S/MIME, serverový TLS (DV/OV, varianta QWAC), certifikát pro časová razítka (TSU).
 - **Odvolání** a seznam zneplatněných certifikátů (CRL).
 - **Žádosti PKCS#10**, export PEM, DER, PKCS#12 a PKCS#7; úložiště autority ve složce, deník operací.
@@ -41,13 +42,15 @@ Orientační. Termíny určí autor projektu.
 - **Podpis žádosti operátorem RA** (CMS SignedData nad PKCS#10) a **profil certifikátu operátora RA**; autorita přijme jen žádosti od RA, kterým sama vydala certifikát.
 - **Předávání souborem** (USB disk, e-mail) – funguje i s kořenovou CA offline; balíček pro klienta s certifikátem a řetězcem.
 - Pracovní plochy podle role (RA: Žádosti k ověření · Ověřené · Deník; Klient: Moje žádosti · Moje certifikáty).
+- **Autorita jako démon / služba** (systemd, služba Windows, launchd): podřízené CA vyřizují žádosti potvrzené RA samy, volitelně s ručním schválením; stav a deník v GUI.
+- **Šifrovaný síťový přenos:** TLS se vzájemným ověřením – démon i RA mají certifikáty od CA infrastruktury vlastní CertiFlow (profil certifikátu služby); vedle toho dál **předávání souborem** (sledovaná složka Příchozí / Vydané, USB disk).
 
-### 0.5 – kontrola a správa certifikátů
+### 0.5 – HSM, kontrola a správa certifikátů
+- **Klíče autorit v HSM a na čipových kartách** přes PKCS#11 (knihovna `cryptoki`): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); testy v CI se SoftHSM2; vytvoření klíče přímo v zařízení.
 - Prohlížeč certifikátů s rozborem polí podle ETSI EN 319 412, ověření řetězce i u cizích certifikátů (např. PostSignum, I.CA).
 - Obnova a prodloužení certifikátů, upozornění na blížící se konec platnosti, vlastní šablony profilů.
 
-### 0.6 – hardwarové klíče
-- Klíče autorit na čipových kartách a HSM přes PKCS#11.
+### 0.6 – další křivky
 - Křivky Brainpool P256r1 / P384r1.
 
 ### 1.0 – stabilní verze

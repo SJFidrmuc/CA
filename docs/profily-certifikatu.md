@@ -14,11 +14,13 @@ Zdroje vzorů:
 | --- | --- | --- | --- |
 | **Ed25519** | 1.3.101.112 | Ed25519 (RFC 8410) | stejná křivka jako v LogicFlow Klíče (Minisign); u českých CA se zatím nepoužívá a běžný software pro podpis dokumentů ho v certifikátech často neumí – vhodný pro vnitřní PKI a výuku |
 | **ECDSA P-256** | id-ecPublicKey + 1.2.840.10045.3.1.7 | ecdsa-with-SHA256 (1.2.840.10045.4.3.2) | koncové certifikáty (vzor: pečeť Národní CA) |
-| **ECDSA P-384** | id-ecPublicKey + 1.3.132.0.34 | ecdsa-with-SHA384 (…4.3.3) | vydávající CA, TSU |
-| **ECDSA P-521** | id-ecPublicKey + 1.3.132.0.35 | ecdsa-with-SHA512 (…4.3.4) | kořenová CA (vzor: kořen Národní CA) |
+| **ECDSA P-384** | id-ecPublicKey + 1.3.132.0.34 | ecdsa-with-SHA384 (…4.3.3) | podřízené CA, TSU |
+| **ECDSA P-521** | id-ecPublicKey + 1.3.132.0.35 | ecdsa-with-SHA512 (…4.3.4) | kořenová CA ECC (vzor: kořen Národní CA) |
 | **RSA 2048 / 3072 / 4096** | rsaEncryption | sha256/384/512WithRSAEncryption, volitelně RSASSA-PSS | vzor: PostSignum QCA (RSA 2048 / 4096, SHA-256) |
 
-Výchozí sada pro novou autoritu: kořen **P-521**, vydávající CA **P-384**, koncové certifikáty **P-256**. Pro slučitelnost se staršími systémy jde zvolit celou hierarchii v RSA. Algoritmy jde v hierarchii libovolně kombinovat (kořen RSA 4096 může certifikovat CA s P-384 a naopak).
+Výchozí sada: dva kořeny – **RSA 4096** a **ECC P-521** (jako PostSignum, který má zvlášť kořen RSA a kořen ECC); podřízené CA **RSA 4096** pod kořenem RSA, **P-384** a **Ed25519** pod kořenem ECC; koncové certifikáty **RSA 2048–4096**, **P-256** nebo **Ed25519**. Technicky jde algoritmy kombinovat libovolně (kořen RSA může certifikovat CA s P-384), výchozí rozdělení ale drží v každém řetězci jednu rodinu algoritmů.
+
+Klíč může ležet v souboru (PKCS#8 zašifrovaný heslem) nebo od verze 0.5 v HSM či na čipové kartě (PKCS#11). Ed25519 v HSM vyžaduje zařízení s PKCS#11 3.0 (mechanismus CKM_EDDSA).
 
 Později (verze 0.6): křivky Brainpool P256r1 / P384r1, až budou knihovny RustCrypto dost vyzrálé; Ed448 podle zájmu.
 
@@ -34,13 +36,31 @@ Později (verze 0.6): křivky Brainpool P256r1 / P384r1, až budou knihovny Rust
 
 ## 3. Certifikáty autorit
 
-| Pole | Kořenová CA | Zprostředkující (vydávající) CA |
+**Hierarchie:**
+
+```
+CertiFlow Root CA RSA (RSA 4096, 25 let, offline)      CertiFlow Root CA ECC (P-521, 25 let, offline)
+ ├─ Kvalifikovaná CA RSA                                 ├─ Kvalifikovaná CA ECC (P-384)
+ ├─ Komerční CA RSA                                      ├─ Komerční CA ECC (P-384)
+ ├─ TLS CA RSA                                           ├─ TLS CA ECC (P-384)
+ ├─ TSA CA RSA                                           ├─ TSA CA ECC (P-384)
+ └─ CA infrastruktury RSA                                ├─ CA infrastruktury ECC (P-384)
+                                                         └─ Ed25519 CA (vnitřní PKI, výuka)
+```
+
+- Zakládají se jen podřízené CA, které autorita potřebuje.
+- **Kvalifikovaná CA** vydává profily 4.1 a 4.2, **Komerční CA** 4.3, **TLS CA** 4.4, **TSA CA** 4.5, **CA infrastruktury** certifikáty operátorů RA (4.6) a certifikáty služeb pro šifrovaný přenos (4.7).
+- **Kořen** podepisuje jen certifikáty podřízených CA a jejich seznam odvolání (ARL, vydání zhruba jednou ročně a při odvolání podřízené CA). Jinak se nepoužívá a je offline.
+- Každá podřízená CA má v rozšíření ExtendedKeyUsage jen účely svého typu.
+
+| Pole | Kořenová CA | Podřízená (vydávající) CA |
 | --- | --- | --- |
-| Subject | C, O, `organizationIdentifier` (NTRCZ-IČO), CN | stejně, CN s číslem CA (vzor „PostSignum Qualified CA 4“) |
+| Subject | C, O, `organizationIdentifier` (NTRCZ-IČO), CN (např. „CertiFlow Root CA ECC“) | stejně, CN s typem, algoritmem a číslem CA (vzor „PostSignum Qualified CA 4“) |
 | BasicConstraints | kritické, cA = true, bez omezení délky | kritické, cA = true, pathLenConstraint = 0 |
 | KeyUsage | kritické: keyCertSign, cRLSign | kritické: keyCertSign, cRLSign (+ digitalSignature pro podpis OCSP) |
 | ExtendedKeyUsage | není | volitelně omezení podle účelu; CA pro TLS **bez** clientAuth (Chrome od 15. 6. 2026 nedůvěřuje zprostředkujícím CA s clientAuth) |
-| Platnost | 20–25 let | 10–12 let |
+| Klíč | RSA 4096 / P-521 | RSA 4096 / P-384 / Ed25519 |
+| Platnost | 25 let | 10–12 let (vždy kratší než zbytek platnosti kořene) |
 
 ## 4. Profily koncových certifikátů
 
@@ -119,6 +139,15 @@ Pro roli Registrační autorita: operátor RA tímto certifikátem podepisuje ov
 - **ExtendedKeyUsage:** vlastní účel „podpis žádostí RA“ (OID ve větvi CertiFlow, viz oddíl 2); bez serverAuth a clientAuth.
 - **CertificatePolicies:** vlastní politika RA.
 - **Platnost:** výchozí 2 roky. Autorita přijme žádost jen s platným a neodvolaným certifikátem operátora RA, který sama vydala.
+
+### 4.7 Certifikát služby pro šifrovaný přenos (od verze 0.4)
+
+Pro síťovou komunikaci mezi rolemi (TLS se vzájemným ověřením). Vydává CA infrastruktury; démon i RA důvěřují jen certifikátům z vlastní hierarchie CertiFlow.
+
+- **Server (démon autority):** CN a SubjectAltName = dNSName nebo iPAddress serveru; KeyUsage digitalSignature (+ keyEncipherment u RSA); ExtendedKeyUsage serverAuth.
+- **Klient (pracoviště RA, případně klient):** CN = název pracoviště; KeyUsage digitalSignature; ExtendedKeyUsage clientAuth.
+- **Platnost:** výchozí 1 rok, obnova z programu. Nejde o veřejné TLS, limity CA/B Forum se neuplatňují.
+- Certifikát služby je oddělený od certifikátu operátora RA (4.6): jedním se šifruje spojení, druhým se podepisují žádosti.
 
 ## 5. CRL a OCSP
 

@@ -16,7 +16,8 @@ Approximate. Dates are set by the project author.
 
 ### 0.1 – core and command line
 - **Keys:** Ed25519, ECDSA P-256 / P-384 / P-521, RSA 2048 / 3072 / 4096 (PKCS#1 v1.5 and PSS); private keys only as password-encrypted PKCS#8, wiped from memory after use; fingerprint `CF-XXXX-XXXX-XXXX-XXXX-XXXX`.
-- **Authorities:** root CA (offline) and intermediate CAs, any combination of algorithms in the hierarchy.
+- **Signer interface** in the core: a key in a file now, an HSM / smart card (PKCS#11) later without changing the core.
+- **Authorities:** two root CAs (RSA 4096 and ECC P-521, 25-year validity, offline) that sign only subordinate CAs and their revocation list; **subordinate CAs per certificate type and algorithm** (Qualified, Commercial, TLS, TSA, Infrastructure; RSA or ECC, Ed25519 under the ECC root), created only as needed.
 - **Certificate profiles** structured like those of Czech CAs: qualified signature (natural person), qualified seal (legal person), commercial personal / S/MIME, TLS server (DV/OV, QWAC variant), time-stamping unit (TSU) certificate.
 - **Revocation** and certificate revocation lists (CRL).
 - **PKCS#10 requests**, export to PEM, DER, PKCS#12 and PKCS#7; CA storage in a folder, operation log.
@@ -41,13 +42,15 @@ Approximate. Dates are set by the project author.
 - **RA operator signature on the request** (CMS SignedData over PKCS#10) and an **RA operator certificate profile**; the authority accepts requests only from RAs it has certified.
 - **Exchange as files** (USB drive, e-mail) – works with an offline root CA; a package for the client with the certificate and chain.
 - Workspaces per role (RA: Requests to verify · Verified · Log; Client: My requests · My certificates).
+- **Authority as a daemon / service** (systemd, Windows service, launchd): subordinate CAs process RA-confirmed requests on their own, optionally with manual approval; status and log in the GUI.
+- **Encrypted network transfer:** mutual TLS – the daemon and the RA hold certificates from CertiFlow's own infrastructure CA (service certificate profile); **file exchange** stays available (watched Incoming / Issued folders, USB drive).
 
-### 0.5 – inspecting and managing certificates
+### 0.5 – HSM, inspecting and managing certificates
+- **CA keys in HSMs and on smart cards** via PKCS#11 (the `cryptoki` crate): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); CI tests with SoftHSM2; key generation inside the device.
 - Certificate viewer with a breakdown per ETSI EN 319 412, chain verification also for third-party certificates (e.g. PostSignum, I.CA).
 - Certificate renewal and extension, expiry warnings, custom profile templates.
 
-### 0.6 – hardware keys
-- CA keys on smart cards and HSMs via PKCS#11.
+### 0.6 – more curves
 - Brainpool P256r1 / P384r1 curves.
 
 ### 1.0 – stable version
