@@ -22,11 +22,13 @@ Orientační. Termíny určí autor projektu.
 - **Odvolání** a seznam zneplatněných certifikátů (CRL).
 - **Žádosti PKCS#10**, export PEM, DER, PKCS#12 a PKCS#7; úložiště autority ve složce, deník operací.
 - **Příkazová řádka** pro všechny operace.
+- **Autorita jako démon / služba** hned od startu (systemd, služba Windows, launchd): podřízené CA přijímají žádosti, vydávají certifikáty automaticky nebo po ručním schválení (nastavení pro každou CA a profil) a plánovaně vydávají CRL.
+- **Dvojí přenos žádostí a certifikátů:** **šifrovaně po síti** – TLS se vzájemným ověřením, démon i odesílatel mají certifikáty služby od CA infrastruktury vlastní CertiFlow; a **souborem** (sledovaná složka Příchozí / Vydané, USB disk).
 - **Testy:** certifikáty, CRL a řetězce ověřené OpenSSL, profily kontrolované nástrojem pkilint (ETSI, CA/B Forum).
 
 ### 0.2 – grafické rozhraní
 - Vzhled LogicFlow (kopie jako `certiflow-vzhled`): motivy, horní lišta, stavový řádek, CS / EN.
-- Pracovní plochy **Autority · Žádosti · Certifikáty · Odvolání · Razítka · Deník**, průvodce **Vydat certifikát**.
+- Pracovní plochy **Autority · Žádosti · Certifikáty · Odvolání · Razítka · Deník**, průvodce **Vydat certifikát**; stav démona (běží / zastaven, fronta žádostí, poslední CRL) v horní liště a jeho deník.
 - **Sestavení jako v LogicFlow:** CI s testy na 6 platformách (včetně Raspberry Pi), vydání s balíčky a atestací GitHubu, průběžné sestavení z `main`.
 
 ### 0.3 – časová razítka a OCSP
@@ -42,8 +44,7 @@ Orientační. Termíny určí autor projektu.
 - **Podpis žádosti operátorem RA** (CMS SignedData nad PKCS#10) a **profil certifikátu operátora RA**; autorita přijme jen žádosti od RA, kterým sama vydala certifikát.
 - **Předávání souborem** (USB disk, e-mail) – funguje i s kořenovou CA offline; balíček pro klienta s certifikátem a řetězcem.
 - Pracovní plochy podle role (RA: Žádosti k ověření · Ověřené · Deník; Klient: Moje žádosti · Moje certifikáty).
-- **Autorita jako démon / služba** (systemd, služba Windows, launchd): podřízené CA vyřizují žádosti potvrzené RA samy, volitelně s ručním schválením; stav a deník v GUI.
-- **Šifrovaný síťový přenos:** TLS se vzájemným ověřením – démon i RA mají certifikáty od CA infrastruktury vlastní CertiFlow (profil certifikátu služby); vedle toho dál **předávání souborem** (sledovaná složka Příchozí / Vydané, USB disk).
+- **Démon vyřizuje žádosti potvrzené RA:** ověří podpis a certifikát operátora RA, pak vydá certifikát automaticky nebo po ručním schválení; pracoviště RA se k démonu připojuje šifrovaně po síti (vlastní certifikát služby) nebo předává žádosti souborem.
 
 ### 0.5 – HSM, kontrola a správa certifikátů
 - **Klíče autorit v HSM a na čipových kartách** přes PKCS#11 (knihovna `cryptoki`): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); testy v CI se SoftHSM2; vytvoření klíče přímo v zařízení.

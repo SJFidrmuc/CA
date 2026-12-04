@@ -22,11 +22,13 @@ Approximate. Dates are set by the project author.
 - **Revocation** and certificate revocation lists (CRL).
 - **PKCS#10 requests**, export to PEM, DER, PKCS#12 and PKCS#7; CA storage in a folder, operation log.
 - **Command line** for all operations.
+- **Authority as a daemon / service** from the start (systemd, Windows service, launchd): subordinate CAs receive requests, issue certificates automatically or after manual approval (set per CA and profile) and issue CRLs on schedule.
+- **Two ways to exchange requests and certificates:** **encrypted over the network** – mutual TLS, the daemon and the sender hold service certificates from CertiFlow's own infrastructure CA; and **as files** (watched Incoming / Issued folders, USB drive).
 - **Tests:** certificates, CRLs and chains verified with OpenSSL, profiles checked with pkilint (ETSI, CA/B Forum).
 
 ### 0.2 – graphical interface
 - LogicFlow look (copied as `certiflow-vzhled`): themes, top bar, status bar, CS / EN.
-- Workspaces **Authorities · Requests · Certificates · Revocation · Time-stamps · Log**, **Issue certificate** wizard.
+- Workspaces **Authorities · Requests · Certificates · Revocation · Time-stamps · Log**, **Issue certificate** wizard; daemon status (running / stopped, request queue, last CRL) in the top bar and its log.
 - **Builds as in LogicFlow:** CI with tests on 6 platforms (including Raspberry Pi), releases with packages and GitHub attestations, continuous builds from `main`.
 
 ### 0.3 – time-stamping and OCSP
@@ -42,8 +44,7 @@ Approximate. Dates are set by the project author.
 - **RA operator signature on the request** (CMS SignedData over PKCS#10) and an **RA operator certificate profile**; the authority accepts requests only from RAs it has certified.
 - **Exchange as files** (USB drive, e-mail) – works with an offline root CA; a package for the client with the certificate and chain.
 - Workspaces per role (RA: Requests to verify · Verified · Log; Client: My requests · My certificates).
-- **Authority as a daemon / service** (systemd, Windows service, launchd): subordinate CAs process RA-confirmed requests on their own, optionally with manual approval; status and log in the GUI.
-- **Encrypted network transfer:** mutual TLS – the daemon and the RA hold certificates from CertiFlow's own infrastructure CA (service certificate profile); **file exchange** stays available (watched Incoming / Issued folders, USB drive).
+- **The daemon processes RA-confirmed requests:** it checks the RA operator's signature and certificate, then issues the certificate automatically or after manual approval; the RA workstation connects to the daemon encrypted over the network (its own service certificate) or hands over requests as files.
 
 ### 0.5 – HSM, inspecting and managing certificates
 - **CA keys in HSMs and on smart cards** via PKCS#11 (the `cryptoki` crate): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); CI tests with SoftHSM2; key generation inside the device.

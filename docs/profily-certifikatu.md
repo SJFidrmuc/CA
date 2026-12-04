@@ -140,12 +140,12 @@ Pro roli Registrační autorita: operátor RA tímto certifikátem podepisuje ov
 - **CertificatePolicies:** vlastní politika RA.
 - **Platnost:** výchozí 2 roky. Autorita přijme žádost jen s platným a neodvolaným certifikátem operátora RA, který sama vydala.
 
-### 4.7 Certifikát služby pro šifrovaný přenos (od verze 0.4)
+### 4.7 Certifikát služby pro šifrovaný přenos (od verze 0.1)
 
-Pro síťovou komunikaci mezi rolemi (TLS se vzájemným ověřením). Vydává CA infrastruktury; démon i RA důvěřují jen certifikátům z vlastní hierarchie CertiFlow.
+Pro síťovou komunikaci s démonem autority (TLS se vzájemným ověřením) – od 0.1 pro skripty a jiné programy, které žádosti posílají, od 0.4 i pro pracoviště RA. Vydává CA infrastruktury; démon důvěřuje jen certifikátům z vlastní hierarchie CertiFlow.
 
 - **Server (démon autority):** CN a SubjectAltName = dNSName nebo iPAddress serveru; KeyUsage digitalSignature (+ keyEncipherment u RSA); ExtendedKeyUsage serverAuth.
-- **Klient (pracoviště RA, případně klient):** CN = název pracoviště; KeyUsage digitalSignature; ExtendedKeyUsage clientAuth.
+- **Klient (odesílatel žádostí – skript, pracoviště RA, případně klient):** CN = název pracoviště; KeyUsage digitalSignature; ExtendedKeyUsage clientAuth.
 - **Platnost:** výchozí 1 rok, obnova z programu. Nejde o veřejné TLS, limity CA/B Forum se neuplatňují.
 - Certifikát služby je oddělený od certifikátu operátora RA (4.6): jedním se šifruje spojení, druhým se podepisují žádosti.
 

@@ -10,7 +10,7 @@
 | `certiflow-razitka` | časová razítka RFC 3161 (`x509-tsp`, `cms`) a odpovídač OCSP (`x509-ocsp`) včetně malého serveru HTTP (od verze 0.3) | `certiflow-jadro` |
 | `certiflow-hsm` | od verze 0.5: podepisovač nad PKCS#11 (`cryptoki`) – HSM, čipové karty, SoftHSM2 v testech; knihovnu výrobce načte za běhu | `certiflow-jadro`, `cryptoki` |
 | `certiflow-vzhled` | motivy (tmavý, světlý, podle systému), palety, písma Ubuntu Light a Hack, společné prvky rozhraní – **kopie** `logicflow-vzhled` bez barev logických signálů | `egui` |
-| `certiflow` | program: grafické rozhraní (egui / eframe), příkazová řádka a od 0.4 démon autority (síťový přenos TLS přes `rustls` se vzájemným ověřením, sledování složek) | všechny výše |
+| `certiflow` | program: grafické rozhraní (egui / eframe), příkazová řádka a démon autority od 0.1 (síťový přenos TLS přes `rustls` se vzájemným ověřením, sledování složek) | všechny výše |
 
 Proč kopie vzhledu, a ne sdílená knihovna: CertiFlow má jít sestavit a vydávat nezávisle na verzích LogicFlow. Změny vzhledu v LogicFlow se do CertiFlow přenášejí ručně pull requestem.
 
@@ -88,22 +88,23 @@ Kořenová CA (offline)
 | Registrační autorita | Žádosti k ověření · Ověřené · Deník | žádost podepsaná RA (`.cfzadost`), zamítnutí s důvodem |
 | Klient | Moje žádosti · Moje certifikáty | klíč (`.cfklic` / PKCS#12), žádost PKCS#10 |
 
-Předávání mezi rolemi jde dvěma cestami (obě od 0.4):
+Předávání jde dvěma cestami – obě má démon autority už od 0.1, od 0.4 je používají i role:
 
-- **Šifrovaně po síti:** TLS 1.3 se vzájemným ověřením. Démon autority má certifikát služby (server), pracoviště RA certifikát služby (klient) – oba od CA infrastruktury vlastní CertiFlow (profil 4.7); démon přijme spojení jen s certifikátem z vlastní hierarchie, který není odvolaný. Obsah navíc nese podpis operátora RA, takže žádost je chráněná i mimo spojení.
+- **Šifrovaně po síti:** TLS 1.3 se vzájemným ověřením. Démon autority má certifikát služby (server), odesílatel – skript nebo pracoviště RA – certifikát služby (klient) – oba od CA infrastruktury vlastní CertiFlow (profil 4.7); démon přijme spojení jen s certifikátem z vlastní hierarchie, který není odvolaný. Od 0.4 nese obsah navíc podpis operátora RA, takže žádost je chráněná i mimo spojení.
 - **Souborem:** sledovaná složka *Příchozí* (síťový disk, USB disk) a složka *Vydané*; e-mail. Funguje i bez sítě.
 
 Tok: klient → RA žádost PKCS#10, RA → autorita žádost podepsaná RA, autorita → klient balíček s certifikátem a řetězcem. Klient soukromý klíč nikdy neposílá.
 
-## Démon autority (od verze 0.4)
+## Démon autority (od verze 0.1)
 
-Podřízené CA mohou běžet na pozadí jako služba: `certiflow demon` (Linux systemd, služba Windows, macOS launchd; vhodný je vyhrazený Raspberry Pi).
+Podřízené CA mohou hned od první verze běžet na pozadí jako služba: `certiflow demon` (Linux systemd, služba Windows, macOS launchd; vhodný je vyhrazený Raspberry Pi).
 
-- Přijímá žádosti po síti i ze sledované složky, ověří podpis a certifikát operátora RA, zkontroluje žádost proti profilu a **vydá certifikát** – automaticky, nebo po ručním schválení (nastavení pro každou podřízenou CA a profil).
-- Vydává CRL podle plánu; od 0.3 v něm běží i server časových razítek a OCSP.
-- Klíč: nejlépe v HSM (od 0.5, při startu se zadá jen PIN). Se softwarovým klíčem zůstává klíč odemčený v paměti po celou dobu běhu – program na to při spuštění upozorní a zapíše to do deníku.
+- **0.1:** přijímá žádosti PKCS#10 po síti (TLS se vzájemným ověřením) i ze sledované složky, zkontroluje je proti profilu a **vydá certifikát** – automaticky, nebo po ručním schválení příkazem `certiflow schvalit` (nastavení pro každou podřízenou CA a profil); vydává CRL podle plánu; přijme jen odesílatele s certifikátem služby z vlastní hierarchie.
+- **0.2:** GUI ukazuje stav démona (běží / zastaven, fronta žádostí, poslední CRL) a jeho deník; schvalování ve frontě.
+- **0.3:** v démonu běží i server časových razítek a OCSP.
+- **0.4:** ověřuje navíc podpis a certifikát operátora RA a vyřizuje žádosti potvrzené RA.
+- **0.5:** klíč v HSM (při startu se zadá jen PIN). Se softwarovým klíčem zůstává klíč odemčený v paměti po celou dobu běhu – program na to při spuštění upozorní a zapíše to do deníku.
 - Kořenová CA nikdy jako démon neběží.
-- GUI ukazuje stav démona (běží / zastaven, fronta žádostí, poslední CRL) a jeho deník.
 
 ## Příkazová řádka
 
@@ -120,7 +121,8 @@ certiflow export --pkcs12 …
 certiflow razitka server|zadost|overit …     (od 0.3)
 certiflow ocsp server                         (od 0.3)
 certiflow ra overit|podepsat|zamitnout|odeslat <žádost>   (od 0.4, role RA)
-certiflow demon spustit|instalovat|stav      (od 0.4, podřízené CA na pozadí)
+certiflow demon spustit|instalovat|stav      (od 0.1, podřízené CA na pozadí)
+certiflow schvalit|zamitnout <žádost>       (od 0.1, ruční schválení ve frontě démona)
 certiflow hsm seznam|vytvorit-klic …         (od 0.5, PKCS#11)
 certiflow klient zadost|prevzit …             (od 0.4, role Klient)
 certiflow zobrazit <soubor>                   (rozbor certifikátu, CRL, žádosti, razítka)
@@ -132,13 +134,13 @@ Stejné jako v LogicFlow: workflow **CI** na každé větvi (formát, clippy, ko
 
 ## Pořadí práce
 
-1. **0.1** – workspace, `certiflow-jadro` (algoritmy, rozhraní podepisovače, klíče, kořenové a podřízené CA, DN, rozšíření, profily, vydání, CRL, PKCS#10, PKCS#12, úložiště, deník), příkazová řádka, testy s OpenSSL a pkilint.
+1. **0.1** – workspace, `certiflow-jadro` (algoritmy, rozhraní podepisovače, klíče, kořenové a podřízené CA, DN, rozšíření, profily, vydání, CRL, PKCS#10, PKCS#12, úložiště, deník), příkazová řádka, **démon autority** se šifrovaným síťovým přenosem (TLS se vzájemným ověřením, certifikáty služeb) i předáváním souborem, testy s OpenSSL a pkilint.
 2. **0.2** – `certiflow-vzhled` (kopie z LogicFlow), grafické rozhraní, CI na 6 platformách a vydání.
 3. **0.3** – `certiflow-razitka`: server RFC 3161 a OCSP.
-4. **0.4** – víceúrovňová CA: role Autorita / Registrační autorita / Klient, stavy žádosti, podpis RA, certifikát operátora RA a certifikáty služeb, démon autority, šifrovaný síťový přenos i předávání souborem.
+4. **0.4** – víceúrovňová CA: role Autorita / Registrační autorita / Klient, stavy žádosti, podpis RA, certifikát operátora RA, démon vyřizuje žádosti potvrzené RA.
 5. **0.5** – `certiflow-hsm` (PKCS#11: HSM, čipové karty), prohlížeč a kontrola cizích certifikátů, obnova a prodloužení, šablony profilů.
 6. **0.6** – Brainpool.
 
 ---
 
-**[en]** Structure of CertiFlow (proposal): a Cargo workspace with `certiflow-jadro` (keys, certificates, profiles, CRL, PKCS#10, PKCS#12, CA storage, log – no GUI, no network, RustCrypto only), `certiflow-razitka` (RFC 3161 time-stamping and OCSP, from 0.3), `certiflow-vzhled` (a copy of the LogicFlow look, so CertiFlow builds independently) and the `certiflow` program (egui GUI and command line). Two offline roots (RSA 4096, ECC P-521) certify subordinate CAs split by certificate type and algorithm. From 0.4 the program runs in one of three roles – authority, registration authority, end-user client; subordinate CAs can run as a daemon/service, exchanging requests over mutual TLS with CertiFlow's own service certificates or as files. From 0.5 `certiflow-hsm` adds PKCS#11 keys (HSM, smart cards). A signer interface in the core (0.1) makes this possible without core changes. Each CA is one folder with its settings, certificate, encrypted key (the root key lives offline), issued certificates, CRLs and log. The GUI has workspaces Authorities · Requests · Certificates · Revocation · Time-stamps · Log and an Issue Certificate wizard. Builds and CI follow LogicFlow, plus profile tests against OpenSSL and pkilint.
+**[en]** Structure of CertiFlow (proposal): a Cargo workspace with `certiflow-jadro` (keys, certificates, profiles, CRL, PKCS#10, PKCS#12, CA storage, log – no GUI, no network, RustCrypto only), `certiflow-razitka` (RFC 3161 time-stamping and OCSP, from 0.3), `certiflow-vzhled` (a copy of the LogicFlow look, so CertiFlow builds independently) and the `certiflow` program (egui GUI and command line). Two offline roots (RSA 4096, ECC P-521) certify subordinate CAs split by certificate type and algorithm. From 0.1 subordinate CAs can run as a daemon/service, exchanging requests over mutual TLS with CertiFlow's own service certificates or as files. From 0.4 the program runs in one of three roles – authority, registration authority, end-user client – and the daemon processes RA-confirmed requests. From 0.5 `certiflow-hsm` adds PKCS#11 keys (HSM, smart cards). A signer interface in the core (0.1) makes this possible without core changes. Each CA is one folder with its settings, certificate, encrypted key (the root key lives offline), issued certificates, CRLs and log. The GUI has workspaces Authorities · Requests · Certificates · Revocation · Time-stamps · Log and an Issue Certificate wizard. Builds and CI follow LogicFlow, plus profile tests against OpenSSL and pkilint.
