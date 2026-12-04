@@ -17,6 +17,7 @@ Orientační. Termíny určí autor projektu.
 ### 0.1 – jádro a příkazová řádka
 - **Klíče:** Ed25519, ECDSA P-256 / P-384 / P-521, RSA 2048 / 3072 / 4096 (PKCS#1 v1.5 i PSS); soukromé klíče jen jako PKCS#8 zašifrovaný heslem, po použití vymazané z paměti; otisk `CF-XXXX-XXXX-XXXX-XXXX-XXXX`.
 - **Rozhraní podepisovače** v jádře: klíč v souboru nyní, HSM / čipová karta (PKCS#11) později bez změny jádra.
+- **Práce s kořenovým klíčem jen lokálně a interaktivně** (příkazová řádka `certiflow koren …`, od 0.2 i okno aplikace): aplikace ji signalizuje, každou operaci (vytvoření, podpis podřízené CA, odvolání, ARL) je nutné potvrdit a zadat heslo; ve skriptu, z roury ani vzdáleně se kořen nepoužije.
 - **Autority:** dvě kořenové CA (RSA 4096 a ECC P-521, platnost 25 let, offline), které podepisují jen podřízené CA a seznam jejich odvolání; **podřízené CA podle typu certifikátu a algoritmu** (Kvalifikovaná, Komerční, TLS, TSA, CA infrastruktury; RSA nebo ECC, Ed25519 pod kořenem ECC), zakládají se jen potřebné.
 - **Profily certifikátů** se strukturou podle českých CA: kvalifikovaný podpis fyzické osoby, kvalifikovaná pečeť právnické osoby, komerční osobní / S/MIME, serverový TLS (DV/OV, varianta QWAC), certifikát pro časová razítka (TSU).
 - **Odvolání** a seznam zneplatněných certifikátů (CRL).
