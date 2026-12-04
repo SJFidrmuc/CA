@@ -133,6 +133,32 @@ Podřízené CA mohou hned od první verze běžet na pozadí jako služba: prog
 - **0.5:** klíč v HSM (při startu se zadá jen PIN). Se softwarovým klíčem zůstává klíč odemčený v paměti po celou dobu běhu – program na to při spuštění upozorní a zapíše to do deníku.
 - Kořenová CA nikdy jako démon neběží.
 
+### Správa běžícího démona (od verze 0.4)
+
+Běžícího démona jde konfigurovat za běhu, ale **jen po ověření** a jen v rozsahu, který nezasahuje do klíčů a pravidel vydávání.
+
+**Kanály správy** (přes sledovanou složku se nekonfiguruje):
+- **místní socket / pojmenovaná roura** – přístup podle uživatele a skupiny systému (skupina `certiflow-sprava`);
+- **síťové spojení TLS 1.3 se vzájemným ověřením** s certifikátem správce (profil 4.8) od CA infrastruktury; démon přijme jen certifikát z vlastní hierarchie, který není odvolaný.
+
+**Role:**
+
+| Role | Smí |
+| --- | --- |
+| správce | měnit nastavení, pozastavit a obnovit vydávání, odvolat certifikát, načíst nastavení bez restartu |
+| schvalovatel | jen schvalovat a zamítat žádosti ve frontě |
+| auditor | jen číst stav, frontu, nastavení a deník |
+
+**Co jde měnit za běhu:** automatické nebo ruční schvalování podle podřízené CA a profilu, limity platnosti, plán vydávání CRL, seznam důvěryhodných RA, pozastavení a obnovení vydávání, odvolání certifikátu.
+
+**Co za běhu měnit nejde (jen lokálně a offline):** soukromé klíče, vytváření kořenových a podřízených CA, změna profilů certifikátů (jsou podepsané).
+
+**Dvojí potvrzení:** kritická změna – odvolání podřízené CA, vypnutí ručního schvalování, změna seznamu důvěryhodných RA, snížení požadavků na profil – se provede až po potvrzení **druhým správcem** (jiný certifikát, než který změnu navrhl); návrh platí omezenou dobu, pak propadne.
+
+**Bezpečné použití změn:** nastavení se před použitím zkontroluje (schéma, meze), použije se atomicky a při chybě se vrátí předchozí stav; každá změna, návrh i potvrzení se zapíše do deníku (kdo, co, před a po, bez hesel) a jde si je zobrazit v GUI.
+
+**Rozhraní:** příkazy `certiflow sprava …` (viz Příkazová řádka) a od 0.4 okno **Správa démona** v GUI.
+
 ## Příkazová řádka
 
 Stejné funkce jako rozhraní, pro skripty a CI:
@@ -150,6 +176,8 @@ certiflow ocsp server                         (od 0.3)
 certiflow ra overit|podepsat|zamitnout|odeslat <žádost>   (od 0.4, role RA)
 certiflow demon spustit|instalovat|stav      (od 0.1, podřízené CA na pozadí)
 certiflow schvalit|zamitnout <žádost>       (od 0.1, ruční schválení ve frontě démona)
+certiflow sprava stav|nastaveni|pozastavit|obnovit|nacist|odvolat   (od 0.4, správa běžícího démona; --demon <adresa> pro vzdálenou)
+certiflow sprava navrhnout|potvrdit|zrusit <změna>                   (od 0.4, dvojí potvrzení kritických změn)
 certiflow hsm seznam|vytvorit-klic …         (od 0.5, PKCS#11)
 certiflow klient zadost|prevzit …             (od 0.4, role Klient)
 certiflow zobrazit <soubor>                   (rozbor certifikátu, CRL, žádosti, razítka)
@@ -199,7 +227,7 @@ Stejné jako v LogicFlow: workflow **CI** na každé větvi (formát, clippy, ko
 1. **0.1** – workspace, `certiflow-jadro` jako sdílená knihovna s C rozhraním (`certiflow.h`), `certiflow-api` (načtení knihoven za běhu po ověření podpisu), `certiflow-overeni`, klíče CertiFlow (kořen, záložní kořen, klíč vydání) a podpis všech souborů ve workflow Vydání, programy `certiflow` (příkazová řádka) a `certiflowd` (démon), systémové cesty, instalátor `.deb` se systemd pro Linux a Raspberry Pi; v jádře (algoritmy, rozhraní podepisovače, klíče, kořenové a podřízené CA, DN, rozšíření, profily, vydání, CRL, PKCS#10, PKCS#12, úložiště, deník), příkazová řádka, **démon autority** se šifrovaným síťovým přenosem (TLS se vzájemným ověřením, certifikáty služeb) i předáváním souborem, testy s OpenSSL a pkilint.
 2. **0.2** – `certiflow-vzhled` (kopie z LogicFlow), program `certiflow-gui`, CI na 6 platformách, instalátory `.msi`, `.pkg`, `.rpm` a vydání.
 3. **0.3** – knihovna `certiflow-razitka`: server RFC 3161 a OCSP.
-4. **0.4** – víceúrovňová CA: role Autorita / Registrační autorita / Klient, stavy žádosti, podpis RA, certifikát operátora RA, démon vyřizuje žádosti potvrzené RA.
+4. **0.4** – víceúrovňová CA: role Autorita / Registrační autorita / Klient, stavy žádosti, podpis RA, certifikát operátora RA, démon vyřizuje žádosti potvrzené RA; **správa běžícího démona** (místní socket a mTLS, role správce / schvalovatel / auditor, certifikát správce, dvojí potvrzení kritických změn, okno Správa démona v GUI).
 5. **0.5** – `certiflow-hsm` (PKCS#11: HSM, čipové karty), prohlížeč a kontrola cizích certifikátů, obnova a prodloužení, šablony profilů.
 6. **0.6** – Brainpool.
 

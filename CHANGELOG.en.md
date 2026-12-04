@@ -51,6 +51,8 @@ Approximate. Dates are set by the project author.
 - Workspaces per role (RA: Requests to verify · Verified · Log; Client: My requests · My certificates).
 - **The daemon processes RA-confirmed requests:** it checks the RA operator's signature and certificate, then issues the certificate automatically or after manual approval; the RA workstation connects to the daemon encrypted over the network (its own service certificate) or hands over requests as files.
 
+- **Managing the running daemon after authentication:** local socket / pipe (system permissions) and the network over mutual TLS with an administrator certificate (profile 4.8); roles administrator / approver / auditor; changing approval mode, validity limits, CRL schedule and the RA list, pausing and resuming issuance, revoking a certificate, reloading settings without a restart; **two-person confirmation of critical changes** by a second administrator; validation and rollback of settings, every change logged; `certiflow sprava …` commands and a Daemon Management window in the GUI. Keys, creating CAs and profiles cannot be changed at run time.
+
 ### 0.5 – HSM, inspecting and managing certificates
 - **CA keys in HSMs and on smart cards** via PKCS#11 (the `cryptoki` crate): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); CI tests with SoftHSM2; key generation inside the device; the `certiflow_hsm` library is loaded only when an HSM is used.
 - Certificate viewer with a breakdown per ETSI EN 319 412, chain verification also for third-party certificates (e.g. PostSignum, I.CA).
