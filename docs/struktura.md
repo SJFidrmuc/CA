@@ -77,7 +77,7 @@ moje-ca/
  └─ denik.jsonl            deník operací
 ```
 
-Kořenové CA (RSA 4096 a ECC P-521) se vytvářejí a používají offline (postup jako v LogicFlow Klíče: USB disk, dvě hesla, papírová záloha, záznam o vytvoření). Kořen podepíše jen podřízené CA a jejich seznam odvolání, pak se uloží. Podřízené CA (podle typu certifikátu a algoritmu, viz docs/profily-certifikatu.md, oddíl 3) mají každá svou složku; jejich klíč je v souboru, nebo od 0.5 v HSM (v `autorita.toml` je pak jen odkaz na token a štítek klíče). Pro výuku jde zvolit „cvičnou autoritu“ s klíčem v její složce.
+Kořenové CA (RSA 4096 a ECC P-521) se vytvářejí a používají offline, jen lokálně a interaktivně se signalizací a potvrzením každé operace (viz Práce s kořenovým klíčem; postup jako v LogicFlow Klíče: USB disk, dvě hesla, papírová záloha, záznam o vytvoření). Kořen podepíše jen podřízené CA a jejich seznam odvolání, pak se uloží. Podřízené CA (podle typu certifikátu a algoritmu, viz docs/profily-certifikatu.md, oddíl 3) mají každá svou složku; jejich klíč je v souboru, nebo od 0.5 v HSM (v `autorita.toml` je pak jen odkaz na token a štítek klíče). Pro výuku jde zvolit „cvičnou autoritu“ s klíčem v její složce.
 
 ## Grafické rozhraní (od verze 0.2)
 
@@ -159,12 +159,23 @@ Běžícího démona jde konfigurovat za běhu, ale **jen po ověření** a jen 
 
 **Rozhraní:** příkazy `certiflow sprava …` (viz Příkazová řádka) a od 0.4 okno **Správa démona** v GUI.
 
+## Práce s kořenovým klíčem (od verze 0.1)
+
+Kořenové operace – **vytvoření kořenových klíčů, podpis certifikátu podřízené CA, vydání seznamu odvolaných CA a odvolání podřízené CA** – jdou provést dvěma cestami: **v okně aplikace** (pracovní plocha Kořen a vydání, od 0.2) nebo **v příkazové řádce** (`certiflow koren …`, od 0.1). V obou případech platí stejná pravidla:
+
+- **Jen lokálně a interaktivně.** Kořen nikdy neobslouží démon, správa démona ani síťové rozhraní. Příkazy `certiflow koren …` se odmítnou, pokud nejsou spuštěné z interaktivního terminálu (vstup z roury, soubor nebo skript, proměnná prostředí ani přepínač to neobejdou) a nepřijmou heslo z argumentu ani z proměnné prostředí.
+- **Aplikace práci s kořenem viditelně signalizuje.** Okno: výrazně označený režim „KOŘEN“ (barevná lišta, stav „Kořen načten“ v horní liště). Příkazová řádka: výrazný nápis „KOŘENOVÝ KLÍČ“ před každým krokem.
+- **Každou operaci je nutné potvrdit.** Před každým použitím klíče se ukáže, co přesně se podepíše nebo odvolá (typ operace, jméno, otisk klíče, algoritmus, platnost), a operace se provede až po výslovném potvrzení a zadání hesla kořene. Potvrzení se nepamatuje – platí vždy jen pro jednu operaci.
+- Kořenový klíč se načte jen na dobu operace a hned se vymaže z paměti (`zeroize`); heslo se nikam neukládá.
+- Každá operace, i odmítnutá, se zapíše do deníku (bez hesel).
+
 ## Příkazová řádka
 
-Stejné funkce jako rozhraní, pro skripty a CI:
+Stejné funkce jako rozhraní, pro skripty a CI; **výjimkou jsou kořenové operace** (viz Práce s kořenovým klíčem), které se ve skriptech neprovedou:
 
 ```
-certiflow autorita vytvorit --koren|--podrizena …
+certiflow koren vytvorit|podepsat-podrizenou|odvolat-podrizenou|vydat-arl …   (od 0.1, jen interaktivně, každá operace potvrzena)
+certiflow autorita vytvorit --podrizena …
 certiflow klic vytvorit --algoritmus p256|p384|p521|ed25519|rsa3072 …
 certiflow zadost vytvorit|zkontrolovat …
 certiflow vydat --profil kval-podpis|kval-pecet|osobni|tls|tsu …

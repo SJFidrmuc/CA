@@ -51,6 +51,7 @@ Podrobně v [CHANGELOG.md](CHANGELOG.md) ([English](CHANGELOG.en.md)).
 ## Bezpečnost
 
 - **Do repozitáře nikdy nepatří** soukromé klíče, hesla, soubory PKCS#12 ani tokeny. Brání tomu `.gitignore` a kontrola v CI (`scripts/kontrola.py`).
+- **Práce s kořenem je jen interaktivní a lokální** (okno aplikace nebo terminál, nikdy démon, vzdálená správa ani skript): aplikace ji viditelně signalizuje a **každou operaci** (vytvoření, podpis podřízené CA, odvolání) je nutné potvrdit.
 - Kořenové klíče jsou jen offline (USB disk zašifrovaný heslem, od 0.5 i HSM nebo čipová karta). Program je načte jen na dobu podpisu a hned je vymaže z paměti. Kořen se používá jen k certifikaci podřízených CA a k vydání seznamu jejich odvolání.
 - Démon podřízené CA drží klíč nejlépe v HSM (zadá se jen PIN). Se softwarovým klíčem zůstává klíč odemčený v paměti po celou dobu běhu – program na to upozorní.
 - Kořenový klíč pro podpis vydání (Ed25519 / Minisign) je offline jako v LogicFlow; klíč vydání je v GitHub Secrets a při úniku se odvolá. Podpis jde ověřit i bez CertiFlow příkazem `minisign -V`.
