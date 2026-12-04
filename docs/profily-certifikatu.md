@@ -49,7 +49,7 @@ CertiFlow Root CA RSA (RSA 4096, 25 let, offline)      CertiFlow Root CA ECC (P-
 ```
 
 - Zakládají se jen podřízené CA, které autorita potřebuje.
-- **Kvalifikovaná CA** vydává profily 4.1 a 4.2, **Komerční CA** 4.3, **TLS CA** 4.4, **TSA CA** 4.5, **CA infrastruktury** certifikáty operátorů RA (4.6) a certifikáty služeb pro šifrovaný přenos (4.7).
+- **Kvalifikovaná CA** vydává profily 4.1 a 4.2, **Komerční CA** 4.3, **TLS CA** 4.4, **TSA CA** 4.5, **CA infrastruktury** certifikáty operátorů RA (4.6), certifikáty služeb pro šifrovaný přenos (4.7) a certifikáty správců démona (4.8).
 - **Kořen** podepisuje jen certifikáty podřízených CA a jejich seznam odvolání (ARL, vydání zhruba jednou ročně a při odvolání podřízené CA). Jinak se nepoužívá a je offline.
 - Každá podřízená CA má v rozšíření ExtendedKeyUsage jen účely svého typu.
 
@@ -148,6 +148,17 @@ Pro síťovou komunikaci s démonem autority (TLS se vzájemným ověřením) �
 - **Klient (odesílatel žádostí – skript, pracoviště RA, případně klient):** CN = název pracoviště; KeyUsage digitalSignature; ExtendedKeyUsage clientAuth.
 - **Platnost:** výchozí 1 rok, obnova z programu. Nejde o veřejné TLS, limity CA/B Forum se neuplatňují.
 - Certifikát služby je oddělený od certifikátu operátora RA (4.6): jedním se šifruje spojení, druhým se podepisují žádosti.
+
+### 4.8 Certifikát správce démona (od verze 0.4)
+
+Pro správu běžícího démona přes síť (TLS se vzájemným ověřením). Vydává CA infrastruktury.
+
+- **Subject:** C, CN = jméno správce, O a `organizationIdentifier` organizace, OU = role (správce / schvalovatel / auditor) – démon roli bere z **vlastního rozšíření certifikátu** (OID ve větvi CertiFlow), ne z textu jména.
+- **BasicConstraints:** cA = false.
+- **KeyUsage** (kritické): digitalSignature.
+- **ExtendedKeyUsage:** vlastní účel „správa démona CertiFlow“ + clientAuth; bez serverAuth.
+- **Platnost:** výchozí 1 rok; krátká platnost je záměr. Odvolaný certifikát démon odmítne; dvojí potvrzení vyžaduje dva různé certifikáty.
+- Certifikát správce je oddělený od certifikátu služby (4.7) a certifikátu operátora RA (4.6).
 
 ## 5. CRL a OCSP
 

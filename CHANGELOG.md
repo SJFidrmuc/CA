@@ -51,6 +51,8 @@ Orientační. Termíny určí autor projektu.
 - Pracovní plochy podle role (RA: Žádosti k ověření · Ověřené · Deník; Klient: Moje žádosti · Moje certifikáty).
 - **Démon vyřizuje žádosti potvrzené RA:** ověří podpis a certifikát operátora RA, pak vydá certifikát automaticky nebo po ručním schválení; pracoviště RA se k démonu připojuje šifrovaně po síti (vlastní certifikát služby) nebo předává žádosti souborem.
 
+- **Správa běžícího démona po ověření:** místní socket / roura (práva systému) a síť přes TLS se vzájemným ověřením s certifikátem správce (profil 4.8); role správce / schvalovatel / auditor; změna schvalování, limitů platnosti, plánu CRL a seznamu RA, pozastavení a obnovení vydávání, odvolání certifikátu, načtení nastavení bez restartu; **dvojí potvrzení kritických změn** druhým správcem; kontrola a návrat nastavení, záznam každé změny v deníku; příkazy `certiflow sprava …` a okno Správa démona v GUI. Klíče, vytváření CA a profily se za běhu měnit nedají.
+
 ### 0.5 – HSM, kontrola a správa certifikátů
 - **Klíče autorit v HSM a na čipových kartách** přes PKCS#11 (knihovna `cryptoki`): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); testy v CI se SoftHSM2; vytvoření klíče přímo v zařízení; knihovna `certiflow_hsm` se načte jen při použití HSM.
 - Prohlížeč certifikátů s rozborem polí podle ETSI EN 319 412, ověření řetězce i u cizích certifikátů (např. PostSignum, I.CA).
