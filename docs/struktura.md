@@ -36,7 +36,7 @@ CertiFlow **není jeden soubor**: jádro a moduly jsou **sdílené knihovny** (W
 | `certiflow-hsm` | od verze 0.5: podepisovač nad PKCS#11 (`cryptoki`) – HSM, čipové karty, SoftHSM2 v testech; knihovnu výrobce načte za běhu | `certiflow-jadro`, `cryptoki` |
 | `certiflow-vzhled` | motivy (tmavý, světlý, podle systému), palety, písma Ubuntu Light a Hack, společné prvky rozhraní – **kopie** `logicflow-vzhled` bez barev logických signálů | `egui` |
 | `certiflow-api` | bezpečná vrstva v Rustu nad C rozhraním knihoven, načtení knihoven za běhu po ověření podpisu, kontrola verze rozhraní | `certiflow-overeni`, `libloading` |
-| `certiflow-overeni` | ověření podpisů Ed25519 / Minisign (`minisign-verify`, stejně jako LogicFlow), certifikát klíče vydání, seznam odvolaných klíčů; zabudovaná veřejná část kořenového klíče CertiFlow. **Přeloží se staticky do každého programu** – ověřovací kód nesmí být v knihovně, kterou sám ověřuje | `minisign-verify`, `sha2` |
+| `certiflow-overeni` | ověření podpisů Ed25519 / Minisign (`minisign-verify`, stejně jako LogicFlow), certifikát klíče vydání, seznam odvolaných klíčů; zabudovaná veřejná část root klíče CertiFlow. **Přeloží se staticky do každého programu** – ověřovací kód nesmí být v knihovně, kterou sám ověřuje | `minisign-verify`, `sha2` |
 | `certiflow-cli`, `certiflowd`, `certiflow-gui` | tři spustitelné programy (viz výše) | `certiflow-api`, GUI navíc `certiflow-vzhled`, egui / eframe |
 
 Proč kopie vzhledu, a ne sdílená knihovna: CertiFlow má jít sestavit a vydávat nezávisle na verzích LogicFlow. Změny vzhledu v LogicFlow se do CertiFlow přenášejí ručně pull requestem.
@@ -70,14 +70,14 @@ Každá autorita je jedna složka:
 moje-ca/
  ├─ autorita.toml          nastavení: název, algoritmus, profily, adresy CRL/AIA/OCSP, OID politik
  ├─ ca.crt                 certifikát autority (veřejný)
- ├─ retez.pem              řetězec až ke kořeni (veřejný)
- ├─ ca.cfklic              soukromý klíč – PKCS#8 zašifrovaný heslem; u kořenové CA jen na USB disku, ne tady
+ ├─ retez.pem              řetězec až ke rootu (veřejný)
+ ├─ ca.cfklic              soukromý klíč – PKCS#8 zašifrovaný heslem; u root CA jen na USB disku, ne tady
  ├─ vydane/                vydané certifikáty <sériové číslo>.crt + index.json (stav, platnost, profil)
  ├─ crl/                   vydané seznamy zneplatněných certifikátů
  └─ denik.jsonl            deník operací
 ```
 
-Kořenové CA (RSA 4096 a ECC P-521) se vytvářejí a používají offline, jen lokálně a interaktivně se signalizací a potvrzením každé operace (viz Práce s kořenovým klíčem; postup jako v LogicFlow Klíče: USB disk, dvě hesla, papírová záloha, záznam o vytvoření). Kořen podepíše jen podřízené CA a jejich seznam odvolání, pak se uloží. Podřízené CA (podle typu certifikátu a algoritmu, viz docs/profily-certifikatu.md, oddíl 3) mají každá svou složku; jejich klíč je v souboru, nebo od 0.5 v HSM (v `autorita.toml` je pak jen odkaz na token a štítek klíče). Pro výuku jde zvolit „cvičnou autoritu“ s klíčem v její složce.
+Root CA (RSA 4096 a ECC P-521) se vytvářejí a používají offline, jen lokálně a interaktivně se signalizací a potvrzením každé operace (viz Práce s root klíčem; postup jako v LogicFlow Klíče: USB disk, dvě hesla, papírová záloha, záznam o vytvoření). Root podepíše jen podřízené CA a jejich seznam odvolání, pak se uloží. Podřízené CA (podle typu certifikátu a algoritmu, viz docs/profily-certifikatu.md, oddíl 3) mají každá svou složku; jejich klíč je v souboru, nebo od 0.5 v HSM (v `autorita.toml` je pak jen odkaz na token a štítek klíče). Pro výuku jde zvolit „cvičnou autoritu“ s klíčem v její složce.
 
 ## Grafické rozhraní (od verze 0.2)
 
@@ -89,7 +89,7 @@ Vzhled jako LogicFlow a LogicFlow Klíče: tmavý / světlý motiv, písmo Ubunt
 
 | Pracovní plocha | Co v ní je |
 | --- | --- |
-| Autority | strom hierarchie (kořen → zprostředkující CA), vytvoření kořene a podřízené CA, podpis certifikátu CA, nastavení adres a politik |
+| Autority | strom hierarchie (root → zprostředkující CA), vytvoření rootu a podřízené CA, podpis certifikátu CA, nastavení adres a politik |
 | Žádosti | načtené žádosti PKCS#10, kontrola proti profilu, vytvoření klíče a žádosti v programu |
 | Certifikáty | vydané certifikáty (platné, brzy vyprší, odvolané), detail s rozborem polí, export, prodloužení |
 | Odvolání | odvolání certifikátu s důvodem a datem, vydání CRL |
@@ -103,7 +103,7 @@ Vzhled jako LogicFlow a LogicFlow Klíče: tmavý / světlý motiv, písmo Ubunt
 Víceúrovňová CA: jeden program, tři role. Roli určí nastavení nebo volba při spuštění (`certiflow --role autorita|ra|klient`); podle ní program ukáže jen příslušné pracovní plochy a nabídky.
 
 ```
-Kořenová CA (offline)
+Root CA (offline)
  └─ Vydávající CA ──────────── role Autorita: schválí ověřenou žádost, vydá certifikát, odvolá
       └─ Registrační autorita ─ role RA: ověří totožnost, žádost podepíše certifikátem operátora RA
            └─ Klient ─────────── role Klient: vytvoří klíč a žádost, převezme a uloží certifikát
@@ -131,7 +131,7 @@ Podřízené CA mohou hned od první verze běžet na pozadí jako služba: prog
 - **0.3:** v démonu běží i server časových razítek a OCSP.
 - **0.4:** ověřuje navíc podpis a certifikát operátora RA a vyřizuje žádosti potvrzené RA.
 - **0.5:** klíč v HSM (při startu se zadá jen PIN). Se softwarovým klíčem zůstává klíč odemčený v paměti po celou dobu běhu – program na to při spuštění upozorní a zapíše to do deníku.
-- Kořenová CA nikdy jako démon neběží.
+- Root CA nikdy jako démon neběží.
 
 ### Správa běžícího démona (od verze 0.4)
 
@@ -151,7 +151,7 @@ Běžícího démona jde konfigurovat za běhu, ale **jen po ověření** a jen 
 
 **Co jde měnit za běhu:** automatické nebo ruční schvalování podle podřízené CA a profilu, limity platnosti, plán vydávání CRL, seznam důvěryhodných RA, pozastavení a obnovení vydávání, odvolání certifikátu.
 
-**Co za běhu měnit nejde (jen lokálně a offline):** soukromé klíče, vytváření kořenových a podřízených CA, změna profilů certifikátů (jsou podepsané).
+**Co za běhu měnit nejde (jen lokálně a offline):** soukromé klíče, vytváření root CA a podřízených CA, změna profilů certifikátů (jsou podepsané).
 
 **Dvojí potvrzení:** kritická změna – odvolání podřízené CA, vypnutí ručního schvalování, změna seznamu důvěryhodných RA, snížení požadavků na profil – se provede až po potvrzení **druhým správcem** (jiný certifikát, než který změnu navrhl); návrh platí omezenou dobu, pak propadne.
 
@@ -159,22 +159,22 @@ Běžícího démona jde konfigurovat za běhu, ale **jen po ověření** a jen 
 
 **Rozhraní:** příkazy `certiflow sprava …` (viz Příkazová řádka) a od 0.4 okno **Správa démona** v GUI.
 
-## Práce s kořenovým klíčem (od verze 0.1)
+## Práce s root klíčem (od verze 0.1)
 
-Kořenové operace – **vytvoření kořenových klíčů, podpis certifikátu podřízené CA, vydání seznamu odvolaných CA a odvolání podřízené CA** – jdou provést dvěma cestami: **v okně aplikace** (pracovní plocha Kořen a vydání, od 0.2) nebo **v příkazové řádce** (`certiflow koren …`, od 0.1). V obou případech platí stejná pravidla:
+Root operace – **vytvoření root klíčů, podpis certifikátu podřízené CA, vydání seznamu odvolaných CA a odvolání podřízené CA** – jdou provést dvěma cestami: **v okně aplikace** (pracovní plocha Root a vydání, od 0.2) nebo **v příkazové řádce** (`certiflow root …`, od 0.1). V obou případech platí stejná pravidla:
 
-- **Jen lokálně a interaktivně.** Kořen nikdy neobslouží démon, správa démona ani síťové rozhraní. Příkazy `certiflow koren …` se odmítnou, pokud nejsou spuštěné z interaktivního terminálu (vstup z roury, soubor nebo skript, proměnná prostředí ani přepínač to neobejdou) a nepřijmou heslo z argumentu ani z proměnné prostředí.
-- **Aplikace práci s kořenem viditelně signalizuje.** Okno: výrazně označený režim „KOŘEN“ (barevná lišta, stav „Kořen načten“ v horní liště). Příkazová řádka: výrazný nápis „KOŘENOVÝ KLÍČ“ před každým krokem.
-- **Každou operaci je nutné potvrdit.** Před každým použitím klíče se ukáže, co přesně se podepíše nebo odvolá (typ operace, jméno, otisk klíče, algoritmus, platnost), a operace se provede až po výslovném potvrzení a zadání hesla kořene. Potvrzení se nepamatuje – platí vždy jen pro jednu operaci.
-- Kořenový klíč se načte jen na dobu operace a hned se vymaže z paměti (`zeroize`); heslo se nikam neukládá.
+- **Jen lokálně a interaktivně.** Root nikdy neobslouží démon, správa démona ani síťové rozhraní. Příkazy `certiflow root …` se odmítnou, pokud nejsou spuštěné z interaktivního terminálu (vstup z roury, soubor nebo skript, proměnná prostředí ani přepínač to neobejdou) a nepřijmou heslo z argumentu ani z proměnné prostředí.
+- **Aplikace práci s rootem viditelně signalizuje.** Okno: výrazně označený režim „ROOT“ (barevná lišta, stav „Root načten“ v horní liště). Příkazová řádka: výrazný nápis „ROOT KLÍČ“ před každým krokem.
+- **Každou operaci je nutné potvrdit.** Před každým použitím klíče se ukáže, co přesně se podepíše nebo odvolá (typ operace, jméno, otisk klíče, algoritmus, platnost), a operace se provede až po výslovném potvrzení a zadání hesla rootu. Potvrzení se nepamatuje – platí vždy jen pro jednu operaci.
+- Root klíč se načte jen na dobu operace a hned se vymaže z paměti (`zeroize`); heslo se nikam neukládá.
 - Každá operace, i odmítnutá, se zapíše do deníku (bez hesel).
 
 ## Příkazová řádka
 
-Stejné funkce jako rozhraní, pro skripty a CI; **výjimkou jsou kořenové operace** (viz Práce s kořenovým klíčem), které se ve skriptech neprovedou:
+Stejné funkce jako rozhraní, pro skripty a CI; **výjimkou jsou root operace** (viz Práce s root klíčem), které se ve skriptech neprovedou:
 
 ```
-certiflow koren vytvorit|podepsat-podrizenou|odvolat-podrizenou|vydat-arl …   (od 0.1, jen interaktivně, každá operace potvrzena)
+certiflow root vytvorit|podepsat-podrizenou|odvolat-podrizenou|vydat-arl …   (od 0.1, jen interaktivně, každá operace potvrzena)
 certiflow autorita vytvorit --podrizena …
 certiflow klic vytvorit --algoritmus p256|p384|p521|ed25519|rsa3072 …
 certiflow zadost vytvorit|zkontrolovat …
@@ -208,7 +208,7 @@ CertiFlow se **instaluje nativními instalátory**, protože se skládá z více
 - **Volitelné součásti** instalátoru: Grafický program · Příkazová řádka · Služba autority (démon) · Vývojářské soubory (`certiflow.h`, knihovny pro jiné jazyky).
 - **Systémové cesty:** programy a knihovny (Windows `C:\Program Files\CertiFlow`, Linux `/usr/bin` a `/usr/lib/certiflow`, macOS `CertiFlow.app` s knihovnami ve `Frameworks`), nastavení (`%ProgramData%\CertiFlow`, `/etc/certiflow`, `/Library/Application Support/CertiFlow`), data autorit démona (`/var/lib/certiflow`); služba běží pod vlastním uživatelem `certiflow` s přístupem jen ke svým složkám.
 - Odinstalace nemaže data autorit ani klíče (jen na výslovný dotaz).
-- **Přenosný ZIP / tar.gz zůstává** (knihovny vedle programů): kořenová CA běží offline z živého USB nebo na vyhrazeném Raspberry Pi, kde se nic neinstaluje.
+- **Přenosný ZIP / tar.gz zůstává** (knihovny vedle programů): root CA běží offline z živého USB nebo na vyhrazeném Raspberry Pi, kde se nic neinstaluje.
 - **Ověření:** všechny soubory balíčku jsou podepsané klíčem vydání CertiFlow (viz Podpis balíčku); instalátory i ZIP mají navíc atestaci GitHubu (`gh attestation verify`). Podpis kódu pro Windows (SmartScreen) a macOS (Gatekeeper) se doplní později; vlastní CA na to použít nejde, systémy jí nedůvěřují.
 
 ## Podpis balíčku (od verze 0.1)
@@ -216,18 +216,18 @@ CertiFlow se **instaluje nativními instalátory**, protože se skládá z více
 Stejný typ klíčů a stejný postup jako v LogicFlow (LogicFlow Klíče), ale **vlastní klíče CertiFlow** – projekty na sobě nezávisí:
 
 ```
-Kořenový klíč CertiFlow  (Ed25519 / Minisign; offline, USB disk; veřejná část zabudovaná v programech)
- ├─ záložní kořenový klíč (offline, jiné místo)
+Root klíč CertiFlow  (Ed25519 / Minisign; offline, USB disk; veřejná část zabudovaná v programech)
+ ├─ záložní root klíč (offline, jiné místo)
  └─ klíč vydání           (GitHub Secrets repozitáře CA) → podpisy všech souborů při vydání
 ```
 
 - **Ve workflow Vydání** se po sestavení a před zabalením do instalátorů podepíše **každý soubor balíčku**: knihovny (`.dll` / `.so` / `.dylib`), programy, profily certifikátů (`profily/*.toml`) a jazykové soubory. Podpis leží vedle souboru (`.minisig`), navíc podepsaný soubor `SHA256SUMS`. Podepsané profily chrání i pravidla vydávání certifikátů.
 - Případný pozdější podpis kódu Windows / macOS (Authenticode, Apple) soubory mění, proto proběhne **před** podpisem Minisign.
-- **Certifikát klíče vydání** (`klice/vydani.cfcert`, podepsaný kořenem) a **seznam odvolaných klíčů** (`klice/odvolane.json`) jsou v repozitáři a v každém balíčku. Odvolání platí od data `neplatne_od` jako v LogicFlow.
-- **Při spuštění** programy ověří řetězec kořen → certifikát klíče vydání → podpis souboru u každé knihovny před načtením a u profilů a jazykových souborů před použitím.
-- Podpis jde ověřit i bez CertiFlow: `minisign -V -m SHA256SUMS -p koren.pub` (přes certifikát klíče vydání).
-- **Vlastní sestavení ze zdrojového kódu** podpisy vydání nemá: buď se sestaví s vlastním kořenovým klíčem (proměnná při sestavení), nebo s volbou `vyvoj`, která povolí nepodepsané soubory a v programu ukáže „Neoficiální sestavení“ (jako LogicFlow).
-- Otisk kořenového klíče (`CF-XXXX-XXXX-XXXX-XXXX-XXXX`) se zveřejní v repozitáři, v nápovědě a na webu. Postup vytvoření klíčů bude v `docs/postup-klicu-vydani.md` podle postupu LogicFlow Klíče; první kořen jde vytvořit i standardním nástrojem `minisign`.
+- **Certifikát klíče vydání** (`klice/vydani.cfcert`, podepsaný rootem) a **seznam odvolaných klíčů** (`klice/odvolane.json`) jsou v repozitáři a v každém balíčku. Odvolání platí od data `neplatne_od` jako v LogicFlow.
+- **Při spuštění** programy ověří řetězec root → certifikát klíče vydání → podpis souboru u každé knihovny před načtením a u profilů a jazykových souborů před použitím.
+- Podpis jde ověřit i bez CertiFlow: `minisign -V -m SHA256SUMS -p root.pub` (přes certifikát klíče vydání).
+- **Vlastní sestavení ze zdrojového kódu** podpisy vydání nemá: buď se sestaví s vlastním root klíčem (proměnná při sestavení), nebo s volbou `vyvoj`, která povolí nepodepsané soubory a v programu ukáže „Neoficiální sestavení“ (jako LogicFlow).
+- Otisk root klíče (`CF-XXXX-XXXX-XXXX-XXXX-XXXX`) se zveřejní v repozitáři, v nápovědě a na webu. Postup vytvoření klíčů bude v `docs/postup-klicu-vydani.md` podle postupu LogicFlow Klíče; první root jde vytvořit i standardním nástrojem `minisign`.
 
 ## Sestavení a kontrola
 
@@ -235,7 +235,7 @@ Stejné jako v LogicFlow: workflow **CI** na každé větvi (formát, clippy, ko
 
 ## Pořadí práce
 
-1. **0.1** – workspace, `certiflow-jadro` jako sdílená knihovna s C rozhraním (`certiflow.h`), `certiflow-api` (načtení knihoven za běhu po ověření podpisu), `certiflow-overeni`, klíče CertiFlow (kořen, záložní kořen, klíč vydání) a podpis všech souborů ve workflow Vydání, programy `certiflow` (příkazová řádka) a `certiflowd` (démon), systémové cesty, instalátor `.deb` se systemd pro Linux a Raspberry Pi; v jádře (algoritmy, rozhraní podepisovače, klíče, kořenové a podřízené CA, DN, rozšíření, profily, vydání, CRL, PKCS#10, PKCS#12, úložiště, deník), příkazová řádka, **démon autority** se šifrovaným síťovým přenosem (TLS se vzájemným ověřením, certifikáty služeb) i předáváním souborem, testy s OpenSSL a pkilint.
+1. **0.1** – workspace, `certiflow-jadro` jako sdílená knihovna s C rozhraním (`certiflow.h`), `certiflow-api` (načtení knihoven za běhu po ověření podpisu), `certiflow-overeni`, klíče CertiFlow (root, záložní root, klíč vydání) a podpis všech souborů ve workflow Vydání, programy `certiflow` (příkazová řádka) a `certiflowd` (démon), systémové cesty, instalátor `.deb` se systemd pro Linux a Raspberry Pi; v jádře (algoritmy, rozhraní podepisovače, klíče, rootové a podřízené CA, DN, rozšíření, profily, vydání, CRL, PKCS#10, PKCS#12, úložiště, deník), příkazová řádka, **démon autority** se šifrovaným síťovým přenosem (TLS se vzájemným ověřením, certifikáty služeb) i předáváním souborem, testy s OpenSSL a pkilint.
 2. **0.2** – `certiflow-vzhled` (kopie z LogicFlow), program `certiflow-gui`, CI na 6 platformách, instalátory `.msi`, `.pkg`, `.rpm` a vydání.
 3. **0.3** – knihovna `certiflow-razitka`: server RFC 3161 a OCSP.
 4. **0.4** – víceúrovňová CA: role Autorita / Registrační autorita / Klient, stavy žádosti, podpis RA, certifikát operátora RA, démon vyřizuje žádosti potvrzené RA; **správa běžícího démona** (místní socket a mTLS, role správce / schvalovatel / auditor, certifikát správce, dvojí potvrzení kritických změn, okno Správa démona v GUI).

@@ -17,7 +17,7 @@ Approximate. Dates are set by the project author.
 ### 0.1 – core and command line
 - **Keys:** Ed25519, ECDSA P-256 / P-384 / P-521, RSA 2048 / 3072 / 4096 (PKCS#1 v1.5 and PSS); private keys only as password-encrypted PKCS#8, wiped from memory after use; fingerprint `CF-XXXX-XXXX-XXXX-XXXX-XXXX`.
 - **Signer interface** in the core: a key in a file now, an HSM / smart card (PKCS#11) later without changing the core.
-- **Root key work only locally and interactively** (command line `certiflow koren …`, from 0.2 also the application window): the application signals it, every operation (creation, signing a subordinate CA, revocation, ARL) must be confirmed with the password; the root is never used in a script, from a pipe or remotely.
+- **Root key work only locally and interactively** (command line `certiflow root …`, from 0.2 also the application window): the application signals it, every operation (creation, signing a subordinate CA, revocation, ARL) must be confirmed with the password; the root is never used in a script, from a pipe or remotely.
 - **Authorities:** two root CAs (RSA 4096 and ECC P-521, 25-year validity, offline) that sign only subordinate CAs and their revocation list; **subordinate CAs per certificate type and algorithm** (Qualified, Commercial, TLS, TSA, Infrastructure; RSA or ECC, Ed25519 under the ECC root), created only as needed.
 - **Certificate profiles** structured like those of Czech CAs: qualified signature (natural person), qualified seal (legal person), commercial personal / S/MIME, TLS server (DV/OV, QWAC variant), time-stamping unit (TSU) certificate.
 - **Revocation** and certificate revocation lists (CRL).

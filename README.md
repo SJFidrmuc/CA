@@ -2,15 +2,15 @@
 
 Samostatný program pro **vlastní certifikační autoritu** v jazyce Rust. Vydává certifikáty X.509 se stejnou strukturou, jakou mají kvalifikované a komerční certifikáty českých certifikačních autorit (PostSignum, I.CA, eIdentity), a podepisuje je klíči **Ed25519**, **ECDSA** (P-256, P-384, P-521) nebo **RSA**.
 
-Vzhled a způsob práce přebírá z programu [LogicFlow Klíče](https://github.com/SJFidrmuc/LogicFlow-klice): stejné grafické rozhraní jako [LogicFlow](https://github.com/SJFidrmuc/LogicFlow) (motivy, horní lišta, pracovní plochy, stavový řádek, CS / EN), deník operací, kořenový klíč jen offline a příkazová řádka nad stejnými funkcemi. Na LogicFlow ani na LogicFlow Klíče ale nezávisí – je to samostatný program s vlastním jádrem.
+Vzhled a způsob práce přebírá z programu [LogicFlow Klíče](https://github.com/SJFidrmuc/LogicFlow-klice): stejné grafické rozhraní jako [LogicFlow](https://github.com/SJFidrmuc/LogicFlow) (motivy, horní lišta, pracovní plochy, stavový řádek, CS / EN), deník operací, root klíč jen offline a příkazová řádka nad stejnými funkcemi. Na LogicFlow ani na LogicFlow Klíče ale nezávisí – je to samostatný program s vlastním jádrem.
 
 > **Stav:** návrh plánu ke schválení (4. 12. 2026). Kód vznikne až po schválení plánu. Plán je v [CHANGELOG.md](CHANGELOG.md), struktura v [docs/struktura.md](docs/struktura.md), profily certifikátů v [docs/profily-certifikatu.md](docs/profily-certifikatu.md).
 
 ## Co program bude umět
 
 - **Klíče:** Ed25519 (RFC 8410), ECDSA P-256 / P-384 / P-521 (SHA-256 / 384 / 512), RSA 2048 / 3072 / 4096 (PKCS#1 v1.5 i RSASSA-PSS). Soukromé klíče jen zašifrované heslem.
-- **Hierarchie autorit:** dvě kořenové CA jako u PostSignum – **RSA 4096** a **ECC P-521** – s dlouhou platností (25 let). Kořen podepíše jen certifikáty podřízených CA a seznam jejich odvolání (zhruba jednou ročně), jinak je offline. **Podřízené CA** jsou rozdělené podle typu certifikátu a algoritmu (např. Kvalifikovaná CA, Komerční CA, TLS CA, TSA CA, CA infrastruktury; každá ve variantě RSA nebo ECC, Ed25519 pod kořenem ECC) a zakládají se jen ty potřebné. Koncové certifikáty podepisují podřízené CA na základě potvrzení registrační autority.
-- **Víceúrovňový provoz (od 0.4):** jeden program ve třech rolích – **Autorita** (kořenová a podřízené CA), **Registrační autorita** (ověří totožnost žadatele a žádost podepíše) a **Klient** (koncový uživatel si vytvoří klíč a žádost a převezme certifikát).
+- **Hierarchie autorit:** dvě root CA jako u PostSignum – **RSA 4096** a **ECC P-521** – s dlouhou platností (25 let). Root podepíše jen certifikáty podřízených CA a seznam jejich odvolání (zhruba jednou ročně), jinak je offline. **Podřízené CA** jsou rozdělené podle typu certifikátu a algoritmu (např. Kvalifikovaná CA, Komerční CA, TLS CA, TSA CA, CA infrastruktury; každá ve variantě RSA nebo ECC, Ed25519 pod rootem ECC) a zakládají se jen ty potřebné. Koncové certifikáty podepisují podřízené CA na základě potvrzení registrační autority.
+- **Víceúrovňový provoz (od 0.4):** jeden program ve třech rolích – **Autorita** (root a podřízené CA), **Registrační autorita** (ověří totožnost žadatele a žádost podepíše) a **Klient** (koncový uživatel si vytvoří klíč a žádost a převezme certifikát).
 - **Autorita jako démon / služba (od 0.1):** podřízené CA mohou hned od první verze běžet na pozadí (systemd, služba Windows, launchd; vhodný je i vyhrazený Raspberry Pi), přijímat žádosti a vydávat certifikáty (automaticky, nebo po ručním schválení) a plánovaně vydávat CRL. Od 0.4 vyřizují i žádosti potvrzené registrační autoritou. Přenos dvojí: **šifrovaně po síti** (TLS se vzájemným ověřením certifikáty z vlastní CertiFlow) nebo **souborem** (sledovaná složka, USB disk) – to funguje i bez sítě.
 - **Klíče v HSM a na čipových kartách (od 0.5):** PKCS#11 – soukromý klíč autority zařízení neopustí, démon zná jen PIN.
 - **Profily certifikátů** podle norem ETSI EN 319 412 a požadavků CA/Browser Forum:
@@ -28,7 +28,7 @@ Vzhled a způsob práce přebírá z programu [LogicFlow Klíče](https://github
 - **Grafické rozhraní** ve vzhledu LogicFlow a **příkazová řádka** pro skripty a CI.
 - **Není to jeden soubor:** jádro a moduly jsou sdílené knihovny (`.dll` / `.so` / `.dylib`) se stabilním rozhraním v C, které používají programy `certiflow` (příkazová řádka), `certiflowd` (démon) a `certiflow-gui` (grafický program). Jádro tak může použít i jiný jazyk.
 - **Podepsané soubory:** knihovny, programy, profily i jazykové soubory podepisuje workflow při vydání klíčem **Ed25519 ve formátu Minisign** (stejný typ jako LogicFlow, ale vlastní klíče CertiFlow). Programy podpis knihovny ověří **před jejím načtením**; změněná nebo cizí knihovna se nenačte.
-- **Instalace nativními instalátory:** `.deb` (Linux, Raspberry Pi) od 0.1, `.msi` (Windows), `.pkg` (macOS) a `.rpm` od 0.2; instalátor zaregistruje službu démona. Přenosný ZIP zůstává pro offline kořen.
+- **Instalace nativními instalátory:** `.deb` (Linux, Raspberry Pi) od 0.1, `.msi` (Windows), `.pkg` (macOS) a `.rpm` od 0.2; instalátor zaregistruje službu démona. Přenosný ZIP zůstává pro offline root.
 
 ### Kvalifikované, nebo „se strukturou kvalifikovaných“?
 
@@ -40,7 +40,7 @@ Podrobně v [CHANGELOG.md](CHANGELOG.md) ([English](CHANGELOG.en.md)).
 
 | Verze | Obsah | Termín (orientačně) |
 | --- | --- | --- |
-| 0.1 | jádro a příkazová řádka: klíče Ed25519 / ECDSA / RSA, rozhraní podepisovače (klíč v souboru, později HSM), kořenové CA RSA 4096 a P-521 a podřízené CA podle typu certifikátu, pět profilů certifikátů, CRL, PKCS#10, PKCS#12, úložiště autority a deník; jádro jako sdílená knihovna s C rozhraním, programy `certiflow` a `certiflowd`, podpis všech souborů ve workflow (Ed25519 / Minisign) a jeho ověření před načtením knihovny, instalátor `.deb` (Linux, Raspberry Pi); **démon autority** (služba na pozadí) se šifrovaným síťovým přenosem (TLS s vlastními certifikáty) i předáváním souborem; testy ověřené OpenSSL a kontrolou profilů pkilint | určí autor |
+| 0.1 | jádro a příkazová řádka: klíče Ed25519 / ECDSA / RSA, rozhraní podepisovače (klíč v souboru, později HSM), root CA RSA 4096 a P-521 a podřízené CA podle typu certifikátu, pět profilů certifikátů, CRL, PKCS#10, PKCS#12, úložiště autority a deník; jádro jako sdílená knihovna s C rozhraním, programy `certiflow` a `certiflowd`, podpis všech souborů ve workflow (Ed25519 / Minisign) a jeho ověření před načtením knihovny, instalátor `.deb` (Linux, Raspberry Pi); **démon autority** (služba na pozadí) se šifrovaným síťovým přenosem (TLS s vlastními certifikáty) i předáváním souborem; testy ověřené OpenSSL a kontrolou profilů pkilint | určí autor |
 | 0.2 | grafické rozhraní ve vzhledu LogicFlow (pracovní plochy, okno Vydat certifikát), CI na 6 platformách, instalátory `.msi`, `.pkg`, `.rpm`, vydání s atestací GitHubu | určí autor |
 | 0.3 | časová razítka (server RFC 3161, ETSI EN 319 422) a odpovídač OCSP | určí autor |
 | 0.4 | víceúrovňová CA: jeden program ve třech rolích – autorita, registrační autorita (ověření totožnosti, podpis žádosti), klient koncového uživatele; stavy žádosti, certifikát operátora RA; démon vyřizuje žádosti potvrzené RA; **správa běžícího démona** po ověření (role, certifikát správce, dvojí potvrzení kritických změn) | určí autor |
@@ -51,12 +51,12 @@ Podrobně v [CHANGELOG.md](CHANGELOG.md) ([English](CHANGELOG.en.md)).
 ## Bezpečnost
 
 - **Do repozitáře nikdy nepatří** soukromé klíče, hesla, soubory PKCS#12 ani tokeny. Brání tomu `.gitignore` a kontrola v CI (`scripts/kontrola.py`).
-- **Práce s kořenem je jen interaktivní a lokální** (okno aplikace nebo terminál, nikdy démon, vzdálená správa ani skript): aplikace ji viditelně signalizuje a **každou operaci** (vytvoření, podpis podřízené CA, odvolání) je nutné potvrdit.
-- Kořenové klíče jsou jen offline (USB disk zašifrovaný heslem, od 0.5 i HSM nebo čipová karta). Program je načte jen na dobu podpisu a hned je vymaže z paměti. Kořen se používá jen k certifikaci podřízených CA a k vydání seznamu jejich odvolání.
+- **Práce s rootem je jen interaktivní a lokální** (okno aplikace nebo terminál, nikdy démon, vzdálená správa ani skript): aplikace ji viditelně signalizuje a **každou operaci** (vytvoření, podpis podřízené CA, odvolání) je nutné potvrdit.
+- Root klíče jsou jen offline (USB disk zašifrovaný heslem, od 0.5 i HSM nebo čipová karta). Program je načte jen na dobu podpisu a hned je vymaže z paměti. Root se používá jen k certifikaci podřízených CA a k vydání seznamu jejich odvolání.
 - Démon podřízené CA drží klíč nejlépe v HSM (zadá se jen PIN). Se softwarovým klíčem zůstává klíč odemčený v paměti po celou dobu běhu – program na to upozorní.
-- Kořenový klíč pro podpis vydání (Ed25519 / Minisign) je offline jako v LogicFlow; klíč vydání je v GitHub Secrets a při úniku se odvolá. Podpis jde ověřit i bez CertiFlow příkazem `minisign -V`.
+- Root klíč pro podpis vydání (Ed25519 / Minisign) je offline jako v LogicFlow; klíč vydání je v GitHub Secrets a při úniku se odvolá. Podpis jde ověřit i bez CertiFlow příkazem `minisign -V`.
 - Bezpečnost nestojí na utajení kódu, ale na klíčích. Repozitář je veřejný: kdokoli si může ověřit, jak se certifikáty vydávají.
-- Kryptografie je z knihoven [RustCrypto](https://github.com/RustCrypto) v čistém Rustu. Knihovna `rsa` má známou časovou slabinu při dešifrování (útok Marvin, RUSTSEC-2023-0071); CertiFlow RSA jen podepisuje a kořen pracuje offline, takže se ho prakticky netýká.
+- Kryptografie je z knihoven [RustCrypto](https://github.com/RustCrypto) v čistém Rustu. Knihovna `rsa` má známou časovou slabinu při dešifrování (útok Marvin, RUSTSEC-2023-0071); CertiFlow RSA jen podepisuje a root pracuje offline, takže se ho prakticky netýká.
 
 ## Související repozitáře
 
