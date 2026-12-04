@@ -24,7 +24,8 @@ Orientační. Termíny určí autor projektu.
 - **Příkazová řádka** pro všechny operace.
 - **Autorita jako démon / služba** hned od startu (systemd, služba Windows, launchd): podřízené CA přijímají žádosti, vydávají certifikáty automaticky nebo po ručním schválení (nastavení pro každou CA a profil) a plánovaně vydávají CRL.
 - **Dvojí přenos žádostí a certifikátů:** **šifrovaně po síti** – TLS se vzájemným ověřením, démon i odesílatel mají certifikáty služby od CA infrastruktury vlastní CertiFlow; a **souborem** (sledovaná složka Příchozí / Vydané, USB disk).
-- **Sdílené knihovny místo jednoho souboru:** jádro jako `certiflow_jadro.dll` / `.so` / `.dylib` se stabilním rozhraním v C (`certiflow.h`), programy `certiflow` (příkazová řádka) a `certiflowd` (démon); knihovny se načítají jen z instalační složky.
+- **Sdílené knihovny místo jednoho souboru:** jádro jako `certiflow_jadro.dll` / `.so` / `.dylib` se stabilním rozhraním v C (`certiflow.h`), programy `certiflow` (příkazová řádka) a `certiflowd` (démon); knihovny se načítají za běhu jen z instalační složky.
+- **Podpis balíčku:** vlastní klíče CertiFlow stejného typu jako LogicFlow (Ed25519 / Minisign) – kořen a záložní kořen offline, klíč vydání v GitHub Secrets s certifikátem od kořene; workflow Vydání podepíše všechny soubory (knihovny, programy, profily, jazykové soubory) a `SHA256SUMS`; programy podpis knihovny ověří před načtením a profily před použitím; seznam odvolaných klíčů; vlastní sestavení jako „Neoficiální sestavení“.
 - **Instalátor `.deb`** pro Linux x64 a Raspberry Pi: systémové cesty, uživatel `certiflow`, služba systemd; přenosný tar.gz pro offline kořen.
 - **Testy:** certifikáty, CRL a řetězce ověřené OpenSSL, profily kontrolované nástrojem pkilint (ETSI, CA/B Forum).
 
@@ -32,7 +33,7 @@ Orientační. Termíny určí autor projektu.
 - Program `certiflow-gui`, vzhled LogicFlow (kopie jako `certiflow-vzhled`): motivy, horní lišta, stavový řádek, CS / EN.
 - Pracovní plochy **Autority · Žádosti · Certifikáty · Odvolání · Razítka · Deník**, průvodce **Vydat certifikát**; stav démona (běží / zastaven, fronta žádostí, poslední CRL) v horní liště a jeho deník.
 - **Sestavení jako v LogicFlow:** CI s testy na 6 platformách (včetně Raspberry Pi), vydání s atestací GitHubu, průběžné sestavení z `main`.
-- **Nativní instalátory:** `.msi` (Windows x64 a ARM64, služba Windows), `.pkg` (macOS, launchd), `.rpm` (Linux); volitelné součásti (grafický program, příkazová řádka, služba autority, vývojářské soubory); přenosný ZIP dál pro offline kořen.
+- **Nativní instalátory:** `.msi` (Windows x64 a ARM64, služba Windows), `.pkg` (macOS, launchd), `.rpm` (Linux); volitelné součásti (grafický program, příkazová řádka, služba autority, vývojářské soubory); přenosný ZIP dál pro offline kořen; všechny soubory podepsané klíčem vydání jako od 0.1.
 
 ### 0.3 – časová razítka a OCSP
 - Knihovna `certiflow_razitka` (`.dll` / `.so` / `.dylib`).
