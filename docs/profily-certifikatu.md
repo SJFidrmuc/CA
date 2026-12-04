@@ -20,7 +20,7 @@ Zdroje vzorů:
 
 Výchozí sada pro novou autoritu: kořen **P-521**, vydávající CA **P-384**, koncové certifikáty **P-256**. Pro slučitelnost se staršími systémy jde zvolit celou hierarchii v RSA. Algoritmy jde v hierarchii libovolně kombinovat (kořen RSA 4096 může certifikovat CA s P-384 a naopak).
 
-Později (verze 0.5): křivky Brainpool P256r1 / P384r1, až budou knihovny RustCrypto dost vyzrálé; Ed448 podle zájmu.
+Později (verze 0.6): křivky Brainpool P256r1 / P384r1, až budou knihovny RustCrypto dost vyzrálé; Ed448 podle zájmu.
 
 ## 2. Společné vlastnosti všech certifikátů
 
@@ -108,6 +108,17 @@ Vzor: PostSignum TSA (certifikát pro ověření kvalifikované elektronické pe
 - `TSTInfo`: OID politiky razítek, otisk dat SHA-256 / 384 / 512, sériové číslo, čas, přesnost (`accuracy`), `nonce` z žádosti, `ordering` = false.
 - Varianta „kvalifikované“: rozšíření `qcStatements` v `TSTInfo` s esi4-qtstStatement-1 (0.4.0.19422.1.1) podle ETSI EN 319 422.
 - Zdroj času: systémové hodiny synchronizované NTP; program při startu serveru zkontroluje odchylku a stav zapíše do deníku.
+
+### 4.6 Certifikát operátora registrační autority (od verze 0.4)
+
+Pro roli Registrační autorita: operátor RA tímto certifikátem podepisuje ověřené žádosti (CMS SignedData nad PKCS#10).
+
+- **Subject:** C, CN = jméno operátora, O a `organizationIdentifier` organizace RA, OU = název pracoviště RA.
+- **BasicConstraints:** cA = false.
+- **KeyUsage** (kritické): digitalSignature.
+- **ExtendedKeyUsage:** vlastní účel „podpis žádostí RA“ (OID ve větvi CertiFlow, viz oddíl 2); bez serverAuth a clientAuth.
+- **CertificatePolicies:** vlastní politika RA.
+- **Platnost:** výchozí 2 roky. Autorita přijme žádost jen s platným a neodvolaným certifikátem operátora RA, který sama vydala.
 
 ## 5. CRL a OCSP
 

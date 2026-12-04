@@ -32,11 +32,21 @@ Orientační. Termíny určí autor projektu.
 - Server časových razítek RFC 3161 s profilem ETSI EN 319 422 (varianta s qcStatement kvalifikovaného razítka), vytvoření a ověření razítka.
 - Odpovídač OCSP (RFC 6960 / 5019).
 
-### 0.4 – kontrola a správa certifikátů
+### 0.4 – víceúrovňová CA (autorita / registrační autorita / klient)
+- **Jeden program ve třech rolích**, volba při spuštění nebo v nastavení:
+  - **Autorita** – kořenová a vydávající CA: schválení ověřených žádostí, vydání certifikátu, odvolání;
+  - **Registrační autorita (RA)** – ověření totožnosti žadatele (doklad, IČO, e-mail), kontrola žádosti proti profilu, podpis žádosti operátorem RA, zamítnutí s důvodem;
+  - **Klient** – koncový uživatel vytvoří klíč a žádost PKCS#10, odešle ji RA, převezme certifikát a uloží ho (PKCS#12, systémové úložiště).
+- **Stavy žádosti:** podaná → ověřená RA → schválená → vydaná / zamítnutá; každý přechod v deníku.
+- **Podpis žádosti operátorem RA** (CMS SignedData nad PKCS#10) a **profil certifikátu operátora RA**; autorita přijme jen žádosti od RA, kterým sama vydala certifikát.
+- **Předávání souborem** (USB disk, e-mail) – funguje i s kořenovou CA offline; balíček pro klienta s certifikátem a řetězcem.
+- Pracovní plochy podle role (RA: Žádosti k ověření · Ověřené · Deník; Klient: Moje žádosti · Moje certifikáty).
+
+### 0.5 – kontrola a správa certifikátů
 - Prohlížeč certifikátů s rozborem polí podle ETSI EN 319 412, ověření řetězce i u cizích certifikátů (např. PostSignum, I.CA).
 - Obnova a prodloužení certifikátů, upozornění na blížící se konec platnosti, vlastní šablony profilů.
 
-### 0.5 – hardwarové klíče
+### 0.6 – hardwarové klíče
 - Klíče autorit na čipových kartách a HSM přes PKCS#11.
 - Křivky Brainpool P256r1 / P384r1.
 

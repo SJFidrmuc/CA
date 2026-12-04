@@ -32,11 +32,21 @@ Approximate. Dates are set by the project author.
 - RFC 3161 time-stamping server with the ETSI EN 319 422 profile (variant with the qualified time-stamp qcStatement), creating and verifying time-stamps.
 - OCSP responder (RFC 6960 / 5019).
 
-### 0.4 – inspecting and managing certificates
+### 0.4 – multi-level CA (authority / registration authority / client)
+- **One program in three roles**, chosen at start or in the settings:
+  - **Authority** – root and issuing CA: approving verified requests, issuing certificates, revocation;
+  - **Registration authority (RA)** – verifying the applicant's identity (ID document, company ID, e-mail), checking the request against the profile, the RA operator signs the request, rejection with a reason;
+  - **Client** – the end user creates a key and a PKCS#10 request, sends it to the RA, receives the certificate and stores it (PKCS#12, system store).
+- **Request states:** submitted → verified by RA → approved → issued / rejected; every transition is logged.
+- **RA operator signature on the request** (CMS SignedData over PKCS#10) and an **RA operator certificate profile**; the authority accepts requests only from RAs it has certified.
+- **Exchange as files** (USB drive, e-mail) – works with an offline root CA; a package for the client with the certificate and chain.
+- Workspaces per role (RA: Requests to verify · Verified · Log; Client: My requests · My certificates).
+
+### 0.5 – inspecting and managing certificates
 - Certificate viewer with a breakdown per ETSI EN 319 412, chain verification also for third-party certificates (e.g. PostSignum, I.CA).
 - Certificate renewal and extension, expiry warnings, custom profile templates.
 
-### 0.5 – hardware keys
+### 0.6 – hardware keys
 - CA keys on smart cards and HSMs via PKCS#11.
 - Brainpool P256r1 / P384r1 curves.
 

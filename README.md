@@ -10,6 +10,7 @@ Vzhled a způsob práce přebírá z programu [LogicFlow Klíče](https://github
 
 - **Klíče:** Ed25519 (RFC 8410), ECDSA P-256 / P-384 / P-521 (SHA-256 / 384 / 512), RSA 2048 / 3072 / 4096 (PKCS#1 v1.5 i RSASSA-PSS). Soukromé klíče jen zašifrované heslem.
 - **Hierarchie autorit:** kořenová CA (offline) → zprostředkující CA → koncové certifikáty. Každá autorita může mít jiný algoritmus (např. kořen P-521, vydávající CA P-256 nebo RSA 4096).
+- **Víceúrovňový provoz (od 0.4):** jeden program ve třech rolích – **Autorita** (kořenová a vydávající CA), **Registrační autorita** (ověří totožnost žadatele a žádost podepíše) a **Klient** (koncový uživatel si vytvoří klíč a žádost a převezme certifikát). Žádosti a certifikáty se mezi rolemi předávají souborem, takže to funguje i s kořenem offline.
 - **Profily certifikátů** podle norem ETSI EN 319 412 a požadavků CA/Browser Forum:
 
 | Profil | Vzor | Hlavní znaky |
@@ -37,8 +38,9 @@ Podrobně v [CHANGELOG.md](CHANGELOG.md) ([English](CHANGELOG.en.md)).
 | 0.1 | jádro a příkazová řádka: klíče Ed25519 / ECDSA / RSA, kořenová a zprostředkující CA, pět profilů certifikátů, CRL, PKCS#10, PKCS#12, úložiště autority a deník; testy ověřené OpenSSL a kontrolou profilů pkilint | určí autor |
 | 0.2 | grafické rozhraní ve vzhledu LogicFlow (pracovní plochy, okno Vydat certifikát), CI na 6 platformách, vydání s atestací GitHubu | určí autor |
 | 0.3 | časová razítka (server RFC 3161, ETSI EN 319 422) a odpovídač OCSP | určí autor |
-| 0.4 | prohlížeč a kontrola cizích certifikátů (rozbor podle ETSI, ověření řetězce), obnova a prodloužení certifikátů, šablony profilů | určí autor |
-| 0.5 | klíče na čipových kartách a HSM (PKCS#11), křivky Brainpool | určí autor |
+| 0.4 | víceúrovňová CA: jeden program ve třech rolích – autorita, registrační autorita (ověření totožnosti, podpis žádosti), klient koncového uživatele; stavy žádosti, certifikát operátora RA, předávání souborem | určí autor |
+| 0.5 | prohlížeč a kontrola cizích certifikátů (rozbor podle ETSI, ověření řetězce), obnova a prodloužení certifikátů, šablony profilů | určí autor |
+| 0.6 | klíče na čipových kartách a HSM (PKCS#11), křivky Brainpool | určí autor |
 | 1.0 | stabilní verze, nápověda v programu, příručka | určí autor |
 
 ## Bezpečnost
@@ -61,7 +63,7 @@ MIT, © 2026 Mgr. Stanislav Jan Fidrmuc. Viz [LICENSE](LICENSE).
 
 ## English
 
-**CertiFlow** is a standalone program for running your **own certification authority**, written in Rust. It issues X.509 certificates with the same structure as the qualified and commercial certificates of Czech CAs (PostSignum, I.CA, eIdentity), signed with **Ed25519**, **ECDSA** (P-256, P-384, P-521) or **RSA** keys. Its look and way of working come from LogicFlow Keys (the LogicFlow interface, workspaces, operation log, offline root key, command line), but it does not depend on LogicFlow.
+**CertiFlow** is a standalone program for running your **own certification authority**, written in Rust. It issues X.509 certificates with the same structure as the qualified and commercial certificates of Czech CAs (PostSignum, I.CA, eIdentity), signed with **Ed25519**, **ECDSA** (P-256, P-384, P-521) or **RSA** keys. From 0.4 one program works in three roles – authority, registration authority (identity check, signs the request) and end-user client – exchanging requests and certificates as files. Its look and way of working come from LogicFlow Keys (the LogicFlow interface, workspaces, operation log, offline root key, command line), but it does not depend on LogicFlow.
 
 Profiles: qualified signature (natural person), qualified seal (legal person), commercial personal / S/MIME, TLS server (DV/OV, QWAC variant) and time-stamping (TSU certificate, RFC 3161 server, ETSI EN 319 422). The certificates have the structure of qualified certificates but are **not legally qualified**: only a qualified trust service provider on the EU trusted list can issue those. CertiFlow is meant for teaching, development and testing of applications that work with Czech certificates, and for internal PKI.
 
