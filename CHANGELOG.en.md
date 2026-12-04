@@ -24,14 +24,18 @@ Approximate. Dates are set by the project author.
 - **Command line** for all operations.
 - **Authority as a daemon / service** from the start (systemd, Windows service, launchd): subordinate CAs receive requests, issue certificates automatically or after manual approval (set per CA and profile) and issue CRLs on schedule.
 - **Two ways to exchange requests and certificates:** **encrypted over the network** – mutual TLS, the daemon and the sender hold service certificates from CertiFlow's own infrastructure CA; and **as files** (watched Incoming / Issued folders, USB drive).
+- **Shared libraries instead of a single file:** the core as `certiflow_jadro.dll` / `.so` / `.dylib` with a stable C interface (`certiflow.h`), programs `certiflow` (command line) and `certiflowd` (daemon); libraries are loaded only from the installation folder.
+- **`.deb` installer** for Linux x64 and Raspberry Pi: system paths, the `certiflow` user, systemd service; a portable tar.gz for the offline root.
 - **Tests:** certificates, CRLs and chains verified with OpenSSL, profiles checked with pkilint (ETSI, CA/B Forum).
 
 ### 0.2 – graphical interface
-- LogicFlow look (copied as `certiflow-vzhled`): themes, top bar, status bar, CS / EN.
+- The `certiflow-gui` program, LogicFlow look (copied as `certiflow-vzhled`): themes, top bar, status bar, CS / EN.
 - Workspaces **Authorities · Requests · Certificates · Revocation · Time-stamps · Log**, **Issue certificate** wizard; daemon status (running / stopped, request queue, last CRL) in the top bar and its log.
-- **Builds as in LogicFlow:** CI with tests on 6 platforms (including Raspberry Pi), releases with packages and GitHub attestations, continuous builds from `main`.
+- **Builds as in LogicFlow:** CI with tests on 6 platforms (including Raspberry Pi), releases with GitHub attestations, continuous builds from `main`.
+- **Native installers:** `.msi` (Windows x64 and ARM64, Windows service), `.pkg` (macOS, launchd), `.rpm` (Linux); optional components (GUI, command line, authority service, developer files); portable ZIP still available for the offline root.
 
 ### 0.3 – time-stamping and OCSP
+- The `certiflow_razitka` library (`.dll` / `.so` / `.dylib`).
 - RFC 3161 time-stamping server with the ETSI EN 319 422 profile (variant with the qualified time-stamp qcStatement), creating and verifying time-stamps.
 - OCSP responder (RFC 6960 / 5019).
 
@@ -47,7 +51,7 @@ Approximate. Dates are set by the project author.
 - **The daemon processes RA-confirmed requests:** it checks the RA operator's signature and certificate, then issues the certificate automatically or after manual approval; the RA workstation connects to the daemon encrypted over the network (its own service certificate) or hands over requests as files.
 
 ### 0.5 – HSM, inspecting and managing certificates
-- **CA keys in HSMs and on smart cards** via PKCS#11 (the `cryptoki` crate): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); CI tests with SoftHSM2; key generation inside the device.
+- **CA keys in HSMs and on smart cards** via PKCS#11 (the `cryptoki` crate): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); CI tests with SoftHSM2; key generation inside the device; the `certiflow_hsm` library is loaded only when an HSM is used.
 - Certificate viewer with a breakdown per ETSI EN 319 412, chain verification also for third-party certificates (e.g. PostSignum, I.CA).
 - Certificate renewal and extension, expiry warnings, custom profile templates.
 

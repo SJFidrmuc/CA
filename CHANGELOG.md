@@ -24,14 +24,18 @@ Orientační. Termíny určí autor projektu.
 - **Příkazová řádka** pro všechny operace.
 - **Autorita jako démon / služba** hned od startu (systemd, služba Windows, launchd): podřízené CA přijímají žádosti, vydávají certifikáty automaticky nebo po ručním schválení (nastavení pro každou CA a profil) a plánovaně vydávají CRL.
 - **Dvojí přenos žádostí a certifikátů:** **šifrovaně po síti** – TLS se vzájemným ověřením, démon i odesílatel mají certifikáty služby od CA infrastruktury vlastní CertiFlow; a **souborem** (sledovaná složka Příchozí / Vydané, USB disk).
+- **Sdílené knihovny místo jednoho souboru:** jádro jako `certiflow_jadro.dll` / `.so` / `.dylib` se stabilním rozhraním v C (`certiflow.h`), programy `certiflow` (příkazová řádka) a `certiflowd` (démon); knihovny se načítají jen z instalační složky.
+- **Instalátor `.deb`** pro Linux x64 a Raspberry Pi: systémové cesty, uživatel `certiflow`, služba systemd; přenosný tar.gz pro offline kořen.
 - **Testy:** certifikáty, CRL a řetězce ověřené OpenSSL, profily kontrolované nástrojem pkilint (ETSI, CA/B Forum).
 
 ### 0.2 – grafické rozhraní
-- Vzhled LogicFlow (kopie jako `certiflow-vzhled`): motivy, horní lišta, stavový řádek, CS / EN.
+- Program `certiflow-gui`, vzhled LogicFlow (kopie jako `certiflow-vzhled`): motivy, horní lišta, stavový řádek, CS / EN.
 - Pracovní plochy **Autority · Žádosti · Certifikáty · Odvolání · Razítka · Deník**, průvodce **Vydat certifikát**; stav démona (běží / zastaven, fronta žádostí, poslední CRL) v horní liště a jeho deník.
-- **Sestavení jako v LogicFlow:** CI s testy na 6 platformách (včetně Raspberry Pi), vydání s balíčky a atestací GitHubu, průběžné sestavení z `main`.
+- **Sestavení jako v LogicFlow:** CI s testy na 6 platformách (včetně Raspberry Pi), vydání s atestací GitHubu, průběžné sestavení z `main`.
+- **Nativní instalátory:** `.msi` (Windows x64 a ARM64, služba Windows), `.pkg` (macOS, launchd), `.rpm` (Linux); volitelné součásti (grafický program, příkazová řádka, služba autority, vývojářské soubory); přenosný ZIP dál pro offline kořen.
 
 ### 0.3 – časová razítka a OCSP
+- Knihovna `certiflow_razitka` (`.dll` / `.so` / `.dylib`).
 - Server časových razítek RFC 3161 s profilem ETSI EN 319 422 (varianta s qcStatement kvalifikovaného razítka), vytvoření a ověření razítka.
 - Odpovídač OCSP (RFC 6960 / 5019).
 
@@ -47,7 +51,7 @@ Orientační. Termíny určí autor projektu.
 - **Démon vyřizuje žádosti potvrzené RA:** ověří podpis a certifikát operátora RA, pak vydá certifikát automaticky nebo po ručním schválení; pracoviště RA se k démonu připojuje šifrovaně po síti (vlastní certifikát služby) nebo předává žádosti souborem.
 
 ### 0.5 – HSM, kontrola a správa certifikátů
-- **Klíče autorit v HSM a na čipových kartách** přes PKCS#11 (knihovna `cryptoki`): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); testy v CI se SoftHSM2; vytvoření klíče přímo v zařízení.
+- **Klíče autorit v HSM a na čipových kartách** přes PKCS#11 (knihovna `cryptoki`): RSA, ECDSA, Ed25519 (CKM_EDDSA, PKCS#11 3.0); testy v CI se SoftHSM2; vytvoření klíče přímo v zařízení; knihovna `certiflow_hsm` se načte jen při použití HSM.
 - Prohlížeč certifikátů s rozborem polí podle ETSI EN 319 412, ověření řetězce i u cizích certifikátů (např. PostSignum, I.CA).
 - Obnova a prodloužení certifikátů, upozornění na blížící se konec platnosti, vlastní šablony profilů.
 

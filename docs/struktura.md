@@ -4,13 +4,39 @@
 
 ## Části (Cargo workspace)
 
+CertiFlow **není jeden soubor**: jádro a moduly jsou **sdílené knihovny** (Windows `.dll`, Linux `.so`, macOS `.dylib`), které používají tři samostatné spustitelné programy. Instaluje se běžným instalátorem (viz Instalace). Rozdělení na role (Autorita / RA / Klient) tím zůstává beze změny – role jsou dál v jednom grafickém programu.
+
+**Sdílené knihovny:**
+
+| Knihovna | Soubor (Windows / Linux / macOS) | Od verze |
+| --- | --- | --- |
+| jádro | `certiflow_jadro.dll` / `libcertiflow_jadro.so.0` / `libcertiflow_jadro.dylib` | 0.1 |
+| razítka a OCSP | `certiflow_razitka.dll` / `.so.0` / `.dylib` | 0.3 |
+| HSM (PKCS#11) | `certiflow_hsm.dll` / `.so.0` / `.dylib` – načítá se až při použití HSM | 0.5 |
+
+- Knihovny mají **stabilní rozhraní v C** (`extern "C"`, typ crate `cdylib`) s hlavičkou `certiflow.h` generovanou nástrojem `cbindgen`. Rust totiž nemá stabilní binární rozhraní mezi verzemi překladače; rozhraní v C je stabilní a jádro tak může použít i jiný jazyk (C, C#, Python, PHP).
+- Programy volají knihovny přes tenkou bezpečnou vrstvu v Rustu (`certiflow-api`). Při startu porovnají verzi rozhraní (`cf_verze_rozhrani()`) a při neshodě skončí srozumitelnou chybou.
+- Knihovny se načítají **jen z instalační složky** (ochrana proti podvržení DLL; na Windows `SetDefaultDllDirectories`, na Linuxu `RPATH=$ORIGIN/../lib/certiflow`).
+- Data mimo kód: profily certifikátů (`profily/*.toml`) a jazykové soubory (Fluent, jako jazykové balíčky LogicFlow) jsou samostatné soubory instalace.
+
+**Spustitelné programy:**
+
+| Program | Co dělá | Od verze |
+| --- | --- | --- |
+| `certiflow` | příkazová řádka | 0.1 |
+| `certiflowd` | démon autority bez grafiky (služba systemd / Windows / launchd), síťový přenos TLS (`rustls`) a sledování složek; menší, méně závislostí, vhodný na server a Raspberry Pi | 0.1 |
+| `certiflow-gui` | grafický program „CertiFlow“ se všemi rolemi; s místním démonem mluví přes Unix socket / pojmenovanou rouru (stav, fronta ke schválení) | 0.2 |
+
+**Crates (zdrojový kód):**
+
 | Crate | Co dělá | Závislosti |
 | --- | --- | --- |
 | `certiflow-jadro` | klíče, certifikáty, profily, CRL, žádosti, PKCS#12, úložiště autority, deník; **bez grafiky a bez sítě** | RustCrypto: `ed25519-dalek`, `p256`, `p384`, `p521`, `ecdsa`, `rsa`, `x509-cert`, `der`, `spki`, `pkcs8` (šifrování PBES2 + scrypt), `pkcs12`, `sha2`, `zeroize`; `serde`, `toml` |
 | `certiflow-razitka` | časová razítka RFC 3161 (`x509-tsp`, `cms`) a odpovídač OCSP (`x509-ocsp`) včetně malého serveru HTTP (od verze 0.3) | `certiflow-jadro` |
 | `certiflow-hsm` | od verze 0.5: podepisovač nad PKCS#11 (`cryptoki`) – HSM, čipové karty, SoftHSM2 v testech; knihovnu výrobce načte za běhu | `certiflow-jadro`, `cryptoki` |
 | `certiflow-vzhled` | motivy (tmavý, světlý, podle systému), palety, písma Ubuntu Light a Hack, společné prvky rozhraní – **kopie** `logicflow-vzhled` bez barev logických signálů | `egui` |
-| `certiflow` | program: grafické rozhraní (egui / eframe), příkazová řádka a démon autority od 0.1 (síťový přenos TLS přes `rustls` se vzájemným ověřením, sledování složek) | všechny výše |
+| `certiflow-api` | bezpečná vrstva v Rustu nad C rozhraním knihoven, kontrola verze rozhraní | knihovny výše |
+| `certiflow-cli`, `certiflowd`, `certiflow-gui` | tři spustitelné programy (viz výše) | `certiflow-api`, GUI navíc `certiflow-vzhled`, egui / eframe |
 
 Proč kopie vzhledu, a ne sdílená knihovna: CertiFlow má jít sestavit a vydávat nezávisle na verzích LogicFlow. Změny vzhledu v LogicFlow se do CertiFlow přenášejí ručně pull requestem.
 
@@ -97,7 +123,7 @@ Tok: klient → RA žádost PKCS#10, RA → autorita žádost podepsaná RA, aut
 
 ## Démon autority (od verze 0.1)
 
-Podřízené CA mohou hned od první verze běžet na pozadí jako služba: `certiflow demon` (Linux systemd, služba Windows, macOS launchd; vhodný je vyhrazený Raspberry Pi).
+Podřízené CA mohou hned od první verze běžet na pozadí jako služba: program `certiflowd` (Linux systemd, služba Windows, macOS launchd; vhodný je vyhrazený Raspberry Pi). Instalátor službu zaregistruje a spustí pod vlastním uživatelem `certiflow`; ručně jde použít `certiflow demon instalovat`.
 
 - **0.1:** přijímá žádosti PKCS#10 po síti (TLS se vzájemným ověřením) i ze sledované složky, zkontroluje je proti profilu a **vydá certifikát** – automaticky, nebo po ručním schválení příkazem `certiflow schvalit` (nastavení pro každou podřízenou CA a profil); vydává CRL podle plánu; přijme jen odesílatele s certifikátem služby z vlastní hierarchie.
 - **0.2:** GUI ukazuje stav démona (běží / zastaven, fronta žádostí, poslední CRL) a jeho deník; schvalování ve frontě.
@@ -128,19 +154,36 @@ certiflow klient zadost|prevzit …             (od 0.4, role Klient)
 certiflow zobrazit <soubor>                   (rozbor certifikátu, CRL, žádosti, razítka)
 ```
 
+## Instalace
+
+CertiFlow se **instaluje nativními instalátory**, protože se skládá z více souborů a registruje službu. To je rozdíl proti LogicFlow, který se jen rozbalí.
+
+| Platforma | Instalátor | Nástroj | Služba démona | Od verze |
+| --- | --- | --- | --- | --- |
+| Linux x64 a Raspberry Pi (arm64) | `.deb` | `cargo-deb` | jednotka systemd `certiflowd.service` | 0.1 |
+| Linux (Fedora, RHEL…) | `.rpm` | `cargo-generate-rpm` | systemd | 0.2 |
+| Windows x64 a ARM64 | `.msi` | WiX (`cargo-wix`) | služba Windows | 0.2 |
+| macOS ARM64 a x64 | `.pkg` | `pkgbuild` / `productbuild` | launchd (`/Library/LaunchDaemons`) | 0.2 |
+
+- **Volitelné součásti** instalátoru: Grafický program · Příkazová řádka · Služba autority (démon) · Vývojářské soubory (`certiflow.h`, knihovny pro jiné jazyky).
+- **Systémové cesty:** programy a knihovny (Windows `C:\Program Files\CertiFlow`, Linux `/usr/bin` a `/usr/lib/certiflow`, macOS `CertiFlow.app` s knihovnami ve `Frameworks`), nastavení (`%ProgramData%\CertiFlow`, `/etc/certiflow`, `/Library/Application Support/CertiFlow`), data autorit démona (`/var/lib/certiflow`); služba běží pod vlastním uživatelem `certiflow` s přístupem jen ke svým složkám.
+- Odinstalace nemaže data autorit ani klíče (jen na výslovný dotaz).
+- **Přenosný ZIP / tar.gz zůstává** (knihovny vedle programů): kořenová CA běží offline z živého USB nebo na vyhrazeném Raspberry Pi, kde se nic neinstaluje.
+- **Ověření:** instalátory i ZIP mají atestaci GitHubu (`gh attestation verify`). Podpis kódu pro Windows (SmartScreen) a macOS (Gatekeeper) se doplní později; vlastní CA na to použít nejde, systémy jí nedůvěřují.
+
 ## Sestavení a kontrola
 
-Stejné jako v LogicFlow: workflow **CI** na každé větvi (formát, clippy, kontrola komentářů cs/en, testy na 6 platformách – Windows x64 a ARM64, macOS ARM64 a x64, Linux x64, Raspberry Pi), workflow **Vydání** s tagem `vX.Y.Z` (balíčky pro všechny platformy, **atestace GitHubu**) a průběžné sestavení z `main`. Navíc testy profilů proti OpenSSL a pkilint (docs/profily-certifikatu.md, oddíl 6). Kontrola tajemství (`scripts/kontrola.py`) běží od začátku.
+Stejné jako v LogicFlow: workflow **CI** na každé větvi (formát, clippy, kontrola komentářů cs/en, testy na 6 platformách – Windows x64 a ARM64, macOS ARM64 a x64, Linux x64, Raspberry Pi), workflow **Vydání** s tagem `vX.Y.Z` (instalátory `.msi`, `.deb`, `.rpm`, `.pkg` a přenosné ZIP pro všechny platformy, **atestace GitHubu**) a průběžné sestavení z `main`. Navíc testy profilů proti OpenSSL a pkilint (docs/profily-certifikatu.md, oddíl 6). Kontrola tajemství (`scripts/kontrola.py`) běží od začátku.
 
 ## Pořadí práce
 
-1. **0.1** – workspace, `certiflow-jadro` (algoritmy, rozhraní podepisovače, klíče, kořenové a podřízené CA, DN, rozšíření, profily, vydání, CRL, PKCS#10, PKCS#12, úložiště, deník), příkazová řádka, **démon autority** se šifrovaným síťovým přenosem (TLS se vzájemným ověřením, certifikáty služeb) i předáváním souborem, testy s OpenSSL a pkilint.
-2. **0.2** – `certiflow-vzhled` (kopie z LogicFlow), grafické rozhraní, CI na 6 platformách a vydání.
-3. **0.3** – `certiflow-razitka`: server RFC 3161 a OCSP.
+1. **0.1** – workspace, `certiflow-jadro` jako sdílená knihovna s C rozhraním (`certiflow.h`), `certiflow-api`, programy `certiflow` (příkazová řádka) a `certiflowd` (démon), systémové cesty, instalátor `.deb` se systemd pro Linux a Raspberry Pi; v jádře (algoritmy, rozhraní podepisovače, klíče, kořenové a podřízené CA, DN, rozšíření, profily, vydání, CRL, PKCS#10, PKCS#12, úložiště, deník), příkazová řádka, **démon autority** se šifrovaným síťovým přenosem (TLS se vzájemným ověřením, certifikáty služeb) i předáváním souborem, testy s OpenSSL a pkilint.
+2. **0.2** – `certiflow-vzhled` (kopie z LogicFlow), program `certiflow-gui`, CI na 6 platformách, instalátory `.msi`, `.pkg`, `.rpm` a vydání.
+3. **0.3** – knihovna `certiflow-razitka`: server RFC 3161 a OCSP.
 4. **0.4** – víceúrovňová CA: role Autorita / Registrační autorita / Klient, stavy žádosti, podpis RA, certifikát operátora RA, démon vyřizuje žádosti potvrzené RA.
 5. **0.5** – `certiflow-hsm` (PKCS#11: HSM, čipové karty), prohlížeč a kontrola cizích certifikátů, obnova a prodloužení, šablony profilů.
 6. **0.6** – Brainpool.
 
 ---
 
-**[en]** Structure of CertiFlow (proposal): a Cargo workspace with `certiflow-jadro` (keys, certificates, profiles, CRL, PKCS#10, PKCS#12, CA storage, log – no GUI, no network, RustCrypto only), `certiflow-razitka` (RFC 3161 time-stamping and OCSP, from 0.3), `certiflow-vzhled` (a copy of the LogicFlow look, so CertiFlow builds independently) and the `certiflow` program (egui GUI and command line). Two offline roots (RSA 4096, ECC P-521) certify subordinate CAs split by certificate type and algorithm. From 0.1 subordinate CAs can run as a daemon/service, exchanging requests over mutual TLS with CertiFlow's own service certificates or as files. From 0.4 the program runs in one of three roles – authority, registration authority, end-user client – and the daemon processes RA-confirmed requests. From 0.5 `certiflow-hsm` adds PKCS#11 keys (HSM, smart cards). A signer interface in the core (0.1) makes this possible without core changes. Each CA is one folder with its settings, certificate, encrypted key (the root key lives offline), issued certificates, CRLs and log. The GUI has workspaces Authorities · Requests · Certificates · Revocation · Time-stamps · Log and an Issue Certificate wizard. Builds and CI follow LogicFlow, plus profile tests against OpenSSL and pkilint.
+**[en]** Structure of CertiFlow (proposal): a Cargo workspace with `certiflow-jadro` (keys, certificates, profiles, CRL, PKCS#10, PKCS#12, CA storage, log – no GUI, no network, RustCrypto only), `certiflow-razitka` (RFC 3161 time-stamping and OCSP, from 0.3), `certiflow-vzhled` (a copy of the LogicFlow look, so CertiFlow builds independently) the `certiflow-api` Rust layer and the programs `certiflow` (command line), `certiflowd` (daemon) and `certiflow-gui` (egui GUI). Two offline roots (RSA 4096, ECC P-521) certify subordinate CAs split by certificate type and algorithm. From 0.1 subordinate CAs can run as a daemon/service, exchanging requests over mutual TLS with CertiFlow's own service certificates or as files. From 0.4 the program runs in one of three roles – authority, registration authority, end-user client – and the daemon processes RA-confirmed requests. From 0.5 `certiflow-hsm` adds PKCS#11 keys (HSM, smart cards). A signer interface in the core (0.1) makes this possible without core changes. CertiFlow is not a single file: the core and modules are shared libraries (.dll / .so / .dylib) with a stable C interface (`certiflow.h`), used by three executables – `certiflow` (command line), `certiflowd` (daemon) and `certiflow-gui` (all roles). It is installed with native installers (.deb from 0.1; .msi, .pkg, .rpm from 0.2) that register the daemon service; a portable ZIP stays for the offline root. Each CA is one folder with its settings, certificate, encrypted key (the root key lives offline), issued certificates, CRLs and log. The GUI has workspaces Authorities · Requests · Certificates · Revocation · Time-stamps · Log and an Issue Certificate wizard. Builds and CI follow LogicFlow, plus profile tests against OpenSSL and pkilint.
