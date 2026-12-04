@@ -1,0 +1,22 @@
+# Sestavení / Build
+/target/
+
+# ⚠ TAJNÉ – nikdy do repozitáře / SECRET – never commit
+# Soukromé klíče autorit a držitelů / private keys of authorities and holders
+*.cfklic
+*.key
+*.sec
+# Soubory PKCS#12 obsahují soukromý klíč / PKCS#12 files contain a private key
+*.p12
+*.pfx
+# Hesla a tokeny / passwords and tokens
+.env
+.env.*
+# Pracovní složky autorit mimo testy / working CA folders outside tests
+/autority/
+
+# Editory a systém / editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
