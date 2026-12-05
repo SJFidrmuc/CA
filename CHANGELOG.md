@@ -28,6 +28,7 @@ Orientační. Termíny určí autor projektu.
 - **Sdílené knihovny místo jednoho souboru:** jádro jako `certiflow_jadro.dll` / `.so` / `.dylib` se stabilním rozhraním v C (`certiflow.h`), programy `certiflow` (příkazová řádka) a `certiflowd` (démon); knihovny se načítají za běhu jen z instalační složky.
 - **Podpis balíčku:** vlastní klíče CertiFlow stejného typu jako LogicFlow (Ed25519 / Minisign) – root a záložní root offline, klíč vydání v GitHub Secrets s certifikátem od rootu; workflow Vydání podepíše všechny soubory (knihovny, programy, profily, jazykové soubory) a `SHA256SUMS`; programy podpis knihovny ověří před načtením a profily před použitím; seznam odvolaných klíčů; vlastní sestavení jako „Neoficiální sestavení“.
 - **Instalátor `.deb`** pro Linux x64 a Raspberry Pi: systémové cesty, uživatel `certiflow`, služba systemd; přenosný tar.gz pro offline root.
+- **Démon nezávislý na systemd:** cesty (data, nastavení, sledované složky) a port jdou nastavit, démon běží pod neprivilegovaným uživatelem a nic nepředpokládá o správci služeb – tím se připravuje běh na Synology a v kontejneru (0.2).
 - **Testy:** certifikáty, CRL a řetězce ověřené OpenSSL, profily kontrolované nástrojem pkilint (ETSI, CA/B Forum).
 
 ### 0.2 – grafické rozhraní
@@ -35,6 +36,10 @@ Orientační. Termíny určí autor projektu.
 - Pracovní plochy **Autority · Žádosti · Certifikáty · Odvolání · Razítka · Deník**, průvodce **Vydat certifikát**; stav démona (běží / zastaven, fronta žádostí, poslední CRL) v horní liště a jeho deník.
 - **Sestavení jako v LogicFlow:** CI s testy na 6 platformách (včetně Raspberry Pi), vydání s atestací GitHubu, průběžné sestavení z `main`.
 - **Nativní instalátory:** `.msi` (Windows x64 a ARM64, služba Windows), `.pkg` (macOS, launchd), `.rpm` (Linux); volitelné součásti (grafický program, příkazová řádka, služba autority, vývojářské soubory); přenosný ZIP dál pro offline root; všechny soubory podepsané klíčem vydání jako od 0.1.
+- **Démon na NAS a v kontejneru:**
+  - **Obraz Docker** `linux/amd64` a `linux/arm64` (základ na glibc, ne statický musl – knihovny se načítají za běhu): neprivilegovaný uživatel `certiflow`, svazky pro data autorit, nastavení a sledované složky, otevřený jen port TLS se vzájemným ověřením, zdravotní kontrola, deník i na standardní výstup, příklad `compose.yaml`; publikace v `ghcr.io` z workflow Vydání s atestací GitHubu.
+  - **Balíček `.spk` pro Synology DSM 7** (x64 a aarch64): běh pod uživatelem balíčku (DSM 7 vyžaduje nižší práva), skripty spuštění a zastavení, konfigurace portu a sdílené složky pro sledované složky; instalace z Centra balíčků ručním nahráním (bez podpisu Synology, protože běží bez práv root).
+  - V obou **příkazy `certiflow root …` zakázané při sestavení**; root zůstává jen na offline stroji z přenosného balíčku.
 
 ### 0.3 – časová razítka a OCSP
 - Knihovna `certiflow_razitka` (`.dll` / `.so` / `.dylib`).

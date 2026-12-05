@@ -28,6 +28,7 @@ Approximate. Dates are set by the project author.
 - **Shared libraries instead of a single file:** the core as `certiflow_jadro.dll` / `.so` / `.dylib` with a stable C interface (`certiflow.h`), programs `certiflow` (command line) and `certiflowd` (daemon); libraries are loaded at run time only from the installation folder.
 - **Package signing:** CertiFlow's own keys of the same type as LogicFlow (Ed25519 / Minisign) – root and backup root offline, release key in GitHub Secrets with a certificate from the root; the release workflow signs all files (libraries, programs, profiles, language files) and `SHA256SUMS`; the programs verify a library's signature before loading it and profiles before using them; revocation list; own builds shown as "Unofficial build".
 - **`.deb` installer** for Linux x64 and Raspberry Pi: system paths, the `certiflow` user, systemd service; a portable tar.gz for the offline root.
+- **Daemon independent of systemd:** paths (data, settings, watched folders) and the port are configurable, the daemon runs as an unprivileged user and assumes nothing about the service manager – this prepares running on Synology and in a container (0.2).
 - **Tests:** certificates, CRLs and chains verified with OpenSSL, profiles checked with pkilint (ETSI, CA/B Forum).
 
 ### 0.2 – graphical interface
@@ -35,6 +36,10 @@ Approximate. Dates are set by the project author.
 - Workspaces **Authorities · Requests · Certificates · Revocation · Time-stamps · Log**, **Issue certificate** wizard; daemon status (running / stopped, request queue, last CRL) in the top bar and its log.
 - **Builds as in LogicFlow:** CI with tests on 6 platforms (including Raspberry Pi), releases with GitHub attestations, continuous builds from `main`.
 - **Native installers:** `.msi` (Windows x64 and ARM64, Windows service), `.pkg` (macOS, launchd), `.rpm` (Linux); optional components (GUI, command line, authority service, developer files); portable ZIP still available for the offline root; all files signed with the release key as from 0.1.
+- **Daemon on a NAS and in a container:**
+  - **Docker image** `linux/amd64` and `linux/arm64` (glibc base, not static musl – libraries are loaded at run time): unprivileged `certiflow` user, volumes for authority data, settings and watched folders, only the mutual-TLS port exposed, health check, log also to standard output, an example `compose.yaml`; published to `ghcr.io` from the release workflow with a GitHub attestation.
+  - **Synology DSM 7 package (`.spk`)** (x64 and aarch64): runs as the package user (DSM 7 requires lowered privileges), start and stop scripts, port and shared-folder configuration for the watched folders; installed by manual upload in Package Center (not signed by Synology, because it runs without root rights).
+  - In both, **the `certiflow root …` commands are disabled at build time**; the root stays on an offline machine from the portable package.
 
 ### 0.3 – time-stamping and OCSP
 - The `certiflow_razitka` library (`.dll` / `.so` / `.dylib`).
